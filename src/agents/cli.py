@@ -27,6 +27,7 @@ if sys.platform == "win32":
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, PROJECT_ROOT)
+import src.bootstrap  # 自动加载 .env（DEEPSEEK_API_KEY 等），无需硬编码
 
 STAKEHOLDERS = ['库管', '业务员', '采购', '财务', '老板']
 STAGE_MODULES = {
