@@ -1,0 +1,31 @@
+@startuml
+start
+:创建盘点任务;
+:选择盘点方式;
+if (盘点方式) then (日盘)
+elseif (月盘) then
+elseif (季盘) then
+else (临时)
+endif
+:PDA扫码采集;
+if (扫码是否成功?) then (是)
+else (否)
+:重新扫描;
+stop
+endif
+:系统比对差异;
+if (是否存在差异?) then (是)
+:盘盈盘亏处理;
+:主管审批;
+if (审批是否通过?) then (是)
+:库存调整;
+stop
+else (否)
+:返回重新盘点;
+stop
+endif
+else (否)
+:盘点完成 无差异;
+stop
+endif
+@enduml

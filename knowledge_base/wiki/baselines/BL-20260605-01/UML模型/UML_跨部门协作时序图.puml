@@ -1,0 +1,24 @@
+@startuml
+' 跨部门协作时序图
+' 参与者: 业务员, 销售系统, 仓库系统, 库管, 财务系统, 老板看板
+' 流程: 开单->信用校验->库存锁定->FIFO拣货->PDA确认->库存扣减->应收生成->看板更新->还款->核销
+
+participant "业务员" as Salesman
+participant "销售系统" as SalesSystem
+participant "仓库系统" as WarehouseSystem
+participant "库管" as Keeper
+participant "财务系统" as FinanceSystem
+participant "老板看板" as Dashboard
+
+Salesman -> SalesSystem: 开单
+SalesSystem -> FinanceSystem: 信用校验
+FinanceSystem --> SalesSystem: 校验通过
+SalesSystem -> WarehouseSystem: 库存锁定
+WarehouseSystem -> Keeper: FIFO拣货指令
+Keeper -> WarehouseSystem: PDA确认
+WarehouseSystem -> SalesSystem: 库存扣减完成
+SalesSystem -> FinanceSystem: 应收生成
+FinanceSystem -> Dashboard: 看板更新
+Salesman -> FinanceSystem: 还款
+FinanceSystem -> SalesSystem: 核销
+@enduml

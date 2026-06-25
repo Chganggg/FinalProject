@@ -1,0 +1,38 @@
+{
+  "project": "农资化肥经销管理系统",
+  "project_id": "04",
+  "generated": "2026-06-23T09:35:37.838Z",
+  "architecture": "Karpathy 4-Layer",
+  "layers": {
+    "raw": {
+      "path": "raw/notes/",
+      "files": 10,
+      "description": "原始需求对话记录 (v1+v2)"
+    },
+    "summaries": {
+      "path": "wiki/summaries/",
+      "files": 11,
+      "description": "UML建模产物 (PlantUML+SVG)"
+    },
+    "baselines": {
+      "path": "wiki/baselines/",
+      "versions": [
+        "BL-20260605-01",
+        "BL-20260622-01"
+      ],
+      "description": "基线文档 (SRS/RTM/A2/A5)"
+    },
+    "compile": {
+      "path": "compile.js",
+      "description": "编译验证脚本"
+    }
+  },
+  "statistics": {
+    "stakeholders": 5,
+    "baselines": 2,
+    "total_ur_requirements": 53,
+    "p0": 27,
+    "p1": 23,
+    "p2": 3
+  }
+}

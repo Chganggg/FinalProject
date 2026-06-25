@@ -1,0 +1,32 @@
+{
+  "overall_pass": false,
+  "rollback": [
+    {
+      "name": "库管",
+      "reason": "见问题清单",
+      "needs": "见回退建议"
+    },
+    {
+      "name": "业务员",
+      "reason": "见问题清单",
+      "needs": "见回退建议"
+    },
+    {
+      "name": "采购",
+      "reason": "见问题清单",
+      "needs": "见回退建议"
+    },
+    {
+      "name": "财务",
+      "reason": "见问题清单",
+      "needs": "见回退建议"
+    },
+    {
+      "name": "老板",
+      "reason": "见问题清单",
+      "needs": "见回退建议"
+    }
+  ],
+  "passed": [],
+  "next": "A1"
+}

@@ -1,0 +1,37 @@
+@startuml
+start
+:接收出库指令;
+:系统按批次日期推荐;
+if (客户指定批次？) then (是)
+  :主管审批非FIFO出库;
+  if (审批通过？) then (是)
+    :使用指定批次;
+  else
+    stop
+  endif
+else
+  :使用推荐批次;
+endif
+:检查效期;
+if (效期 <= 30天？) then (是)
+  :红色锁定禁止出库;
+  :主管授权紧急出库;
+  if (授权通过？) then (是)
+    :继续出库;
+  else
+    stop
+  endif
+elseif (效期 <= 90天？) then (是)
+  :黄色预警临期提示;
+else
+endif
+:库管拣货扫码;
+:校验批次;
+if (批次正确？) then (是)
+  :正常确认;
+else
+  :异常破损登记;
+endif
+:库存扣减;
+stop
+@enduml

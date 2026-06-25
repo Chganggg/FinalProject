@@ -1,0 +1,58 @@
+{
+  "project": {
+    "name": "农资化肥经销管理系统",
+    "project_id": "04"
+  },
+  "baselines": {
+    "BL-20260605-01": {
+      "phase": "v1",
+      "description": "第一次描述-原始陈述",
+      "source": "FirstRound/chat_loop_results(2).json",
+      "qa_pairs": 50
+    },
+    "BL-20260622-01": {
+      "phase": "v2",
+      "description": "第二次描述-初步协调与澄清",
+      "source": "https://210.34.148.101:5000/project/04",
+      "api_calls": 15
+    }
+  },
+  "statistics": {
+    "total_requirements": 53,
+    "p0": 27,
+    "p1": 23,
+    "p2": 3
+  },
+  "agents": [
+    {
+      "id": "A1-SH-001",
+      "name": "库管",
+      "role": "仓库管理员",
+      "requirements": 11
+    },
+    {
+      "id": "A1-SH-002",
+      "name": "业务员",
+      "role": "销售专员",
+      "requirements": 10
+    },
+    {
+      "id": "A1-SH-003",
+      "name": "采购",
+      "role": "采购专员",
+      "requirements": 10
+    },
+    {
+      "id": "A1-SH-004",
+      "name": "财务",
+      "role": "财务专员",
+      "requirements": 10
+    },
+    {
+      "id": "A1-SH-005",
+      "name": "老板",
+      "role": "企业所有者/总经理",
+      "requirements": 12
+    }
+  ]
+}

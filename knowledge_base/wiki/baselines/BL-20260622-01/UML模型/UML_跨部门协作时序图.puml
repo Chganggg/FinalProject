@@ -1,0 +1,25 @@
+@startuml
+actor "业务员" as business
+actor "库管" as storekeeper
+participant "销售系统" as sales
+participant "仓库系统" as warehouse
+participant "财务系统" as finance
+participant "老板看板" as dashboard
+
+business -> sales: 开单
+activate sales
+sales -> sales: 信用校验
+sales -> warehouse: 库存锁定
+activate warehouse
+warehouse -> storekeeper: 分配拣货任务
+storekeeper -> warehouse: PDA确认
+warehouse -> warehouse: 库存扣减
+warehouse -> finance: 应收生成
+activate finance
+finance -> dashboard: 看板更新
+finance -> finance: 还款处理
+finance -> finance: 核销
+deactivate finance
+deactivate warehouse
+deactivate sales
+@enduml

@@ -1,0 +1,70 @@
+@startuml
+left to right direction
+
+actor 库管
+actor 业务员
+actor 采购
+actor 财务
+actor 老板
+
+usecase "入库验收" as UC1
+usecase "FIFO出库" as UC2
+usecase "库存盘点" as UC3
+usecase "破损登记处理" as UC4
+usecase "效期预警管理" as UC5
+
+usecase "开发新客户" as UC6
+usecase "销售开单" as UC7
+usecase "赊销审批" as UC8
+usecase "查看客户信用" as UC9
+usecase "查看库存价格" as UC10
+
+usecase "筛选供应商" as UC11
+usecase "制定采购计划" as UC12
+usecase "管理供应商资质" as UC13
+usecase "调整采购份额" as UC14
+usecase "管理备选名单" as UC15
+
+usecase "应收账款管理" as UC16
+usecase "逾期催收" as UC17
+usecase "返利结算" as UC18
+usecase "发票管理" as UC19
+usecase "税率处理" as UC20
+
+usecase "查看销售报表" as UC21
+usecase "查看库存报表" as UC22
+usecase "查看财务报表" as UC23
+usecase "查看采购报表" as UC24
+usecase "审批赊销超限" as UC25
+
+库管 --> UC1
+库管 --> UC2
+库管 --> UC3
+库管 --> UC4
+库管 --> UC5
+
+业务员 --> UC6
+业务员 --> UC7
+业务员 --> UC8
+业务员 --> UC9
+业务员 --> UC10
+
+采购 --> UC11
+采购 --> UC12
+采购 --> UC13
+采购 --> UC14
+采购 --> UC15
+
+财务 --> UC16
+财务 --> UC17
+财务 --> UC18
+财务 --> UC19
+财务 --> UC20
+
+老板 --> UC21
+老板 --> UC22
+老板 --> UC23
+老板 --> UC24
+老板 --> UC25
+
+@enduml

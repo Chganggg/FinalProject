@@ -1,0 +1,73 @@
+{
+  "stage": "A5",
+  "iteration": 5,
+  "overall_pass": false,
+  "problem_type": "acquisition",
+  "problems": [
+    {
+      "dimension": "完整性",
+      "problem_type": "analysis",
+      "description": "SRS初稿仅覆盖了库管模块的前5条需求（INV-RQ01至INV-RQ05），完全缺失业务员、采购、财务等角色的原始需求（共计约27个功能需求点），也未包括库管模块的剩余需求（如效期预警、库位规划、安全管理、报表、权限管理等），严重不完整。",
+      "srs_item": "SRS整体3.1节",
+      "original_need": "业务员访谈Q1-Q10、采购访谈Q1-Q10、财务访谈Q1-Q7、库管访谈Q4-Q10",
+      "suggestion": "补充所有遗漏角色和模块的需求，确保SRS覆盖完整涉众需求清单。",
+      "rollback_target": "A2"
+    },
+    {
+      "dimension": "准确性",
+      "problem_type": "acquisition",
+      "description": "INV-RQ01将“含水率检测值”描述为可选字段，但原始库管访谈Q1明确询问“必填字段”是否包括含水率，而库管回答缺失，导致无法确认真实意图。SRS自行假设为可选，可能违背实际业务要求。",
+      "srs_item": "INV-RQ01",
+      "original_need": "库管访谈Q1（关于入库验收必填字段）",
+      "suggestion": "退回A1重新获取库管对含水率是否必填的明确回答，再更新SRS。",
+      "rollback_target": "A1"
+    },
+    {
+      "dimension": "准确性",
+      "problem_type": "acquisition",
+      "description": "INV-RQ02设定含水率最大参数默认值≤2%，但原始库管访谈Q1中仅提及该阈值作为示例，库管回答未给出具体数值。SRS直接采用“≤2%”作为默认值缺乏原始需求依据。",
+      "srs_item": "INV-RQ02",
+      "original_need": "库管访谈Q1（含水率最大允许值）",
+      "suggestion": "退回A1确认库管实际可接受的含水率阈值及处理方式，再调整SRS。",
+      "rollback_target": "A1"
+    },
+    {
+      "dimension": "准确性",
+      "problem_type": "acquisition",
+      "description": "INV-RQ03规定FIFO按生产日期升序，相同则按入库时间更早；但原始库管访谈Q2询问排序规则选择（生产日期或入库日期）及相同生产日期时的次规则，库管回答缺失。SRS的规则未经过涉众确认。",
+      "srs_item": "INV-RQ03",
+      "original_need": "库管访谈Q2（FIFO排序规则）",
+      "suggestion": "退回A1获取库管对排序规则和次规则的明确选择，再修正SRS。",
+      "rollback_target": "A1"
+    },
+    {
+      "dimension": "可追溯性",
+      "problem_type": "analysis",
+      "description": "INV-RQ04提及“销售订单指定特定批次”，但原始业务员访谈中并未明确提及该需求。该规则似乎源自库管Q2的“若销售订单要求特定批次”，但SRS将其与销售员角色关联，缺乏明确追溯标记。",
+      "srs_item": "INV-RQ04",
+      "original_need": "库管访谈Q2（涉及FIFO覆盖）",
+      "suggestion": "在SRS条目中补充来源为“库管+销售访谈”，并确保销售侧的指定批次需求也已在业务员模块中体现。",
+      "rollback_target": "A2"
+    },
+    {
+      "dimension": "准确性",
+      "problem_type": "acquisition",
+      "description": "INV-RQ05描述日盘为“系统随机选取8-10个库位，优先覆盖A区高价值品种”，但原始库管Q3询问“日盘是否固定库位（如A区高价值品种）还是随机抽取”，库管回答缺失。SRS给出的模式（随机+优先）未经库管确认。",
+      "srs_item": "INV-RQ05",
+      "original_need": "库管访谈Q3（盘点触发模式）",
+      "suggestion": "退回A1获取库管对盘点模式（日盘是随机还是固定）的明确回答，再修正SRS。",
+      "rollback_target": "A1"
+    },
+    {
+      "dimension": "一致性",
+      "problem_type": "acquisition",
+      "description": "SRS中未定义任何量化指标（如效期预警天数90/30、赊销额度阈值等），但原始需求中有多处明确数字（如库管Q4效期90天/30天、业务员Q1查询时间3秒）。由于原始回答缺失，SRS无法建立一致基线。",
+      "srs_item": "整体SRS",
+      "original_need": "库管Q4、业务员Q1等",
+      "suggestion": "退回A1补充所有缺失的原始量化数据，再在SRS中一致体现。",
+      "rollback_target": "A1"
+    }
+  ],
+  "target_stage": "A1",
+  "summary": "第5轮验证不通过，问题类型=acquisition -> 回退至A1"
+}

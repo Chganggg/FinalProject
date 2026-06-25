@@ -1,0 +1,18 @@
+{
+  "stage": "A2",
+  "iteration": 3,
+  "overall_pass": false,
+  "passed_stakeholders": [
+    "业务员"
+  ],
+  "failed_stakeholders": {
+    "库管": [
+      {
+        "type": "模糊",
+        "severity": "高"
+      }
+    ]
+  },
+  "summary": "第3轮分析：1个涉众通过，1个涉众需回退A1重新获取",
+  "next_stage": "A1_rollback"
+}

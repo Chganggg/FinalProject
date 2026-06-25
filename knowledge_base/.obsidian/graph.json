@@ -1,0 +1,44 @@
+{
+  "collapse-filter": false,
+  "search": "",
+  "showTags": true,
+  "showAttachments": false,
+  "hideUnresolved": false,
+  "showOrphans": true,
+  "collapse-color-groups": true,
+  "colorGroups": [
+    {
+      "query": "path:raw",
+      "color": {
+        "a": 1,
+        "rgb": 14719764
+      }
+    },
+    {
+      "query": "path:wiki/baselines",
+      "color": {
+        "a": 1,
+        "rgb": 5263293
+      }
+    },
+    {
+      "query": "path:wiki/summaries",
+      "color": {
+        "a": 1,
+        "rgb": 3401344
+      }
+    }
+  ],
+  "collapse-display": true,
+  "showArrow": false,
+  "textFadeMultiplier": 0,
+  "nodeSizeMultiplier": 1,
+  "lineSizeMultiplier": 1,
+  "collapse-forces": true,
+  "centerStrength": 0.518713248970312,
+  "repelStrength": 10,
+  "linkStrength": 1,
+  "linkDistance": 250,
+  "scale": 1.241454389948303,
+  "close": true
+}

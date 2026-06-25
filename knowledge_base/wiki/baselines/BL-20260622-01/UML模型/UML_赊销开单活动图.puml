@@ -1,0 +1,15 @@
+@startuml
+start
+:选客户;
+:校验信用额度;
+if (信用额度超限?) then (是)
+  :超限拦截;
+  stop
+else (否)
+  :匹配多级价格;
+  :选促销;
+  :校验库存;
+  :确认订单;
+  stop
+endif
+@enduml
