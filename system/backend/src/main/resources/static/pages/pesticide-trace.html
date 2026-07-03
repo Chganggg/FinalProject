@@ -1,0 +1,99 @@
+<div class="content-area">
+<h1 class="page-title">🔍 库存管理 / 农药流向</h1>
+<div class="card">
+  <div class="card-header"><h3>农药流向登记</h3></div>
+  <form onsubmit="submitTrace(event)">
+    <div class="form-row">
+      <div class="form-group"><label>批次号</label><input type="text" id="traceBatchNo" required></div>
+      <div class="form-group"><label>产品</label><select id="traceProduct" required></select></div>
+      <div class="form-group"><label>销售日期</label><input type="date" id="traceSaleDate" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>客户名称</label><input type="text" id="traceCustomer" required></div>
+      <div class="form-group"><label>身份证号</label><input type="text" id="traceIdNumber" required></div>
+      <div class="form-group"><label>合作社编码</label><input type="text" id="traceCoopCode"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>购买用途</label><input type="text" id="tracePurpose" required></div>
+      <div class="form-group"><label>数量</label><input type="number" id="traceQty" step="0.01" required></div>
+      <div class="form-group"><label>销售人员</label><input type="text" id="traceSalesPerson" required></div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">登记</button>
+      <button type="button" class="btn btn-warning" onclick="signTrace()">✍️ 签名确认</button>
+      <button type="button" class="btn btn-outline" onclick="archiveTrace()">📁 归档</button>
+    </div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header"><h3>搜索与合规检查</h3></div>
+  <div class="search-bar">
+    <input type="text" id="traceSearchInput" placeholder="按批次号或客户搜索">
+    <button class="btn btn-primary" onclick="searchTrace()">搜索</button>
+    <button class="btn btn-info" onclick="complianceCheck()">合规检查</button>
+  </div>
+  <div id="complianceDisplay" class="mb-16"></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>批次号</th><th>产品</th><th>客户</th><th>身份证号</th><th>用途</th><th>数量</th><th>销售人员</th><th>日期</th><th>状态</th></tr></thead>
+      <tbody id="traceList"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+var currentTraceId = null;
+async function init() {
+  document.getElementById('traceSaleDate').value = new Date().toISOString().split('T')[0];
+  try {
+    var prods = await apiGet('/products');
+    document.getElementById('traceProduct').innerHTML = '<option value="">请选择</option>' + prods.map(function(p) { return '<option value="' + p.id + '">' + p.name + '</option>'; }).join('');
+  } catch(e) {}
+  loadTraceList();
+}
+async function submitTrace(e) {
+  e.preventDefault();
+  var data = {
+    batchNo: document.getElementById('traceBatchNo').value,
+    productId: document.getElementById('traceProduct').value,
+    saleDate: document.getElementById('traceSaleDate').value,
+    customer: document.getElementById('traceCustomer').value,
+    idNumber: document.getElementById('traceIdNumber').value,
+    cooperativeCode: document.getElementById('traceCoopCode').value,
+    purchasePurpose: document.getElementById('tracePurpose').value,
+    quantity: parseFloat(document.getElementById('traceQty').value),
+    salesPerson: document.getElementById('traceSalesPerson').value
+  };
+  try { var result = await apiPost('/pesticide/trace', data); currentTraceId = result.id; showToast('登记成功', 'success'); loadTraceList(); } catch(err) {}
+}
+async function signTrace() {
+  if (!currentTraceId) { showToast('请先登记流向信息', 'warning'); return; }
+  try { await apiPut('/pesticide/trace/' + currentTraceId + '/sign'); showToast('签名确认成功', 'success'); } catch(err) {}
+}
+async function archiveTrace() {
+  if (!currentTraceId) { showToast('请先登记流向信息', 'warning'); return; }
+  try { await apiPut('/pesticide/trace/' + currentTraceId + '/archive'); showToast('归档成功', 'success'); } catch(err) {}
+}
+async function searchTrace() {
+  var q = document.getElementById('traceSearchInput').value.trim();
+  if (!q) { loadTraceList(); return; }
+  try { var data = await apiGet('/pesticide/trace/search', { q: q }); renderTraceList(data); } catch(e) {}
+}
+async function complianceCheck() {
+  try {
+    var data = await apiGet('/pesticide/trace/compliance');
+    var el = document.getElementById('complianceDisplay');
+    el.innerHTML = '<div class="alert alert-' + (data.compliant ? 'success' : 'warning') + '"><strong>合规检查:</strong> ' + (data.compliant ? '✓ 所有记录合规' : '⚠ 存在不合规记录') + ' - 完整率: ' + (data.completenessRate || 0) + '% - 签名率: ' + (data.signRate || 0) + '%</div>';
+  } catch(e) {}
+}
+async function loadTraceList() {
+  try { var data = await apiGet('/pesticide/trace', { limit: 30 }); renderTraceList(data); } catch(e) {}
+}
+function renderTraceList(data) {
+  document.getElementById('traceList').innerHTML = (data && data.length) ? data.map(function(d) {
+    var statusMap = { DRAFT: '<span class="badge badge-warning">草稿</span>', SIGNED: '<span class="badge badge-info">已签名</span>', ARCHIVED: '<span class="badge badge-success">已归档</span>' };
+    return '<tr><td>' + d.batchNo + '</td><td>' + (d.productName || '-') + '</td><td>' + d.customer + '</td><td>' + d.idNumber + '</td><td>' + (d.purchasePurpose || '-') + '</td><td>' + d.quantity + '</td><td>' + d.salesPerson + '</td><td>' + formatDate(d.saleDate) + '</td><td>' + (statusMap[d.status] || d.status) + '</td></tr>';
+  }).join('') : '<tr><td colspan="9"><div class="empty-state"><p>暂无流向记录</p></div></td></tr>';
+}
+init();
+</script>

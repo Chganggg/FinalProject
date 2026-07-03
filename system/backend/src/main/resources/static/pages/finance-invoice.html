@@ -1,0 +1,105 @@
+<div class="content-area">
+<h1 class="page-title">🧾 财务管理 / 发票管理</h1>
+<div class="card">
+  <div class="card-header"><h3>发票登记</h3></div>
+  <form onsubmit="submitInvoice(event)">
+    <div class="form-row">
+      <div class="form-group"><label>发票号码</label><input type="text" id="invoiceNo" required></div>
+      <div class="form-group"><label>发票类型</label><select id="invoiceType" required><option value="VAT_SPECIAL">增值税专用发票</option><option value="VAT_NORMAL">增值税普通发票</option></select></div>
+      <div class="form-group"><label>开票日期</label><input type="date" id="invoiceDate" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>供应商</label><select id="invoiceSupplier" required></select></div>
+      <div class="form-group"><label>金额</label><input type="number" id="invoiceAmount" step="0.01" required></div>
+      <div class="form-group"><label>税率(%)</label><input type="number" id="invoiceTaxRate" value="13" required></div>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">保存发票</button>
+      <button type="button" class="btn btn-info" onclick="certifyInvoice()">认证发票</button>
+      <button type="button" class="btn btn-warning" onclick="linkToPurchase()">关联采购</button>
+    </div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header"><h3>三单匹配</h3></div>
+  <form onsubmit="threeWayMatch(event)">
+    <div class="form-row">
+      <div class="form-group"><label>采购订单</label><select id="matchOrder" required></select></div>
+      <div class="form-group"><label>入库单</label><select id="matchInbound" required></select></div>
+      <div class="form-group"><label>发票</label><select id="matchInvoice" required></select></div>
+    </div>
+    <div id="matchResult" class="mb-16"></div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">执行匹配</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header"><h3>发票列表</h3></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>发票号码</th><th>类型</th><th>供应商</th><th>金额</th><th>税额</th><th>状态</th><th>日期</th></tr></thead>
+      <tbody id="invoiceList"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+var currentInvoiceId = null;
+document.getElementById('invoiceDate').valueAsDate = new Date();
+async function init() {
+  try {
+    var supps = await apiGet('/suppliers');
+    document.getElementById('invoiceSupplier').innerHTML = '<option value="">请选择供应商</option>' + supps.map(function(s) { return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('');
+  } catch(e) {}
+  try {
+    var orders = await apiGet('/purchase/orders');
+    document.getElementById('matchOrder').innerHTML = '<option value="">请选择</option>' + orders.map(function(o) { return '<option value="' + o.id + '">' + (o.orderNo || o.id) + '</option>'; }).join('');
+  } catch(e) {}
+  try {
+    var inbounds = await apiGet('/inventory/inbound/recent', { limit: 50 });
+    document.getElementById('matchInbound').innerHTML = '<option value="">请选择</option>' + inbounds.map(function(i) { return '<option value="' + i.id + '">' + (i.inboundNo || i.id) + '</option>'; }).join('');
+  } catch(e) {}
+  loadInvoiceList();
+}
+async function submitInvoice(e) {
+  e.preventDefault();
+  var data = {
+    invoiceNo: document.getElementById('invoiceNo').value,
+    invoiceType: document.getElementById('invoiceType').value,
+    invoiceDate: document.getElementById('invoiceDate').value,
+    supplierId: document.getElementById('invoiceSupplier').value,
+    amount: parseFloat(document.getElementById('invoiceAmount').value),
+    taxRate: parseFloat(document.getElementById('invoiceTaxRate').value)
+  };
+  try { var result = await apiPost('/finance/invoices', data); currentInvoiceId = result.id; showToast('发票保存成功', 'success'); loadInvoiceList(); } catch(err) {}
+}
+async function certifyInvoice() {
+  if (!currentInvoiceId) { showToast('请先保存发票', 'warning'); return; }
+  try { await apiPut('/finance/invoices/' + currentInvoiceId + '/certify'); showToast('发票认证成功', 'success'); } catch(err) {}
+}
+async function linkToPurchase() {
+  if (!currentInvoiceId) { showToast('请先保存发票', 'warning'); return; }
+  var orderId = prompt('请输入关联的采购订单ID:');
+  if (!orderId) return;
+  try { await apiPut('/finance/invoices/' + currentInvoiceId + '/link-order', { orderId: orderId }); showToast('关联成功', 'success'); } catch(err) {}
+}
+async function threeWayMatch(e) {
+  e.preventDefault();
+  var data = { orderId: document.getElementById('matchOrder').value, inboundId: document.getElementById('matchInbound').value, invoiceId: document.getElementById('matchInvoice').value };
+  try {
+    var result = await apiPost('/finance/three-way-match', data);
+    var el = document.getElementById('matchResult');
+    el.innerHTML = '<div class="alert alert-' + (result.matched ? 'success' : 'warning') + '"><strong>' + (result.matched ? '✓ 三单匹配成功' : '⚠ 三单不匹配') + '</strong>' + (result.details ? ': ' + result.details : '') + '</div>';
+  } catch(err) {}
+}
+async function loadInvoiceList() {
+  try {
+    var data = await apiGet('/finance/invoices', { limit: 20 });
+    var typeMap = { VAT_SPECIAL: '增值税专用', VAT_NORMAL: '增值税普通' };
+    document.getElementById('invoiceList').innerHTML = (data && data.length) ? data.map(function(d) {
+      var statusMap = { DRAFT: '<span class="badge badge-default">草稿</span>', CERTIFIED: '<span class="badge badge-success">已认证</span>', MATCHED: '<span class="badge badge-info">已匹配</span>' };
+      return '<tr><td>' + d.invoiceNo + '</td><td>' + (typeMap[d.invoiceType] || d.invoiceType) + '</td><td>' + (d.supplierName || '-') + '</td><td class="text-right">' + formatMoney(d.amount) + '</td><td class="text-right">' + formatMoney(d.taxAmount) + '</td><td>' + (statusMap[d.status] || d.status) + '</td><td>' + formatDate(d.invoiceDate) + '</td></tr>';
+    }).join('') : '<tr><td colspan="7"><div class="empty-state"><p>暂无发票数据</p></div></td></tr>';
+  } catch(e) {}
+}
+init();
+</script>

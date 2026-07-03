@@ -1,0 +1,94 @@
+<div class="content-area">
+<h1 class="page-title">📋 库存管理 / 盘点管理</h1>
+<div class="card">
+  <div class="card-header"><h3>创建盘点任务</h3></div>
+  <form onsubmit="createCheckTask(event)">
+    <div class="form-row">
+      <div class="form-group"><label>仓库</label><select id="checkWarehouse" required></select></div>
+      <div class="form-group"><label>盘点类型</label><select id="checkType"><option value="FULL">全面盘点</option><option value="PARTIAL">部分盘点</option><option value="RANDOM">随机抽盘</option></select></div>
+    </div>
+    <div class="form-group"><label>备注</label><input type="text" id="checkRemark"></div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">创建盘点任务</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header"><h3>盘点任务列表</h3></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>任务编号</th><th>仓库</th><th>类型</th><th>状态</th><th>盘点人</th><th>差异项</th><th>创建时间</th><th>操作</th></tr></thead>
+      <tbody id="taskList"></tbody>
+    </table>
+  </div>
+</div>
+<!-- Check Result Modal -->
+<div class="modal-overlay" id="resultModal">
+  <div class="modal">
+    <div class="modal-header"><h3>盘点结果录入</h3><button class="modal-close" onclick="document.getElementById('resultModal').classList.remove('show')">×</button></div>
+    <form onsubmit="submitCheckResult(event)">
+      <input type="hidden" id="resultTaskId">
+      <div id="resultItems" class="mb-16"></div>
+      <button type="button" class="btn btn-outline btn-sm mb-12" onclick="addResultRow()">+ 添加盘点行</button>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-success">提交盘点结果</button>
+        <button type="button" class="btn btn-primary" onclick="approveCheck()">审批完成</button>
+      </div>
+    </form>
+  </div>
+</div>
+</div>
+<script>
+var resultItems = [];
+var currentTaskId = null;
+async function init() {
+  try {
+    var wh = await apiGet('/warehouses');
+    document.getElementById('checkWarehouse').innerHTML = '<option value="">请选择仓库</option>' + wh.map(function(w) { return '<option value="' + w.id + '">' + w.name + '</option>'; }).join('');
+  } catch(e) {}
+  loadTaskList();
+}
+async function createCheckTask(e) {
+  e.preventDefault();
+  try {
+    await apiPost('/inventory/check/tasks', { warehouseId: document.getElementById('checkWarehouse').value, checkType: document.getElementById('checkType').value, remark: document.getElementById('checkRemark').value });
+    showToast('盘点任务创建成功', 'success'); loadTaskList();
+  } catch(err) {}
+}
+function addResultRow() { resultItems.push({ productId: '', batchNo: '', bookQty: 0, actualQty: 0, reason: '' }); renderResultRows(); }
+function removeResultRow(i) { resultItems.splice(i, 1); renderResultRows(); }
+function renderResultRows() {
+  document.getElementById('resultItems').innerHTML = resultItems.map(function(r, i) {
+    return '<div class="form-row"><div class="form-group"><label>产品</label><input type="text" onchange="resultItems[' + i + '].productId=this.value" placeholder="产品ID"></div><div class="form-group"><label>批次号</label><input type="text" onchange="resultItems[' + i + '].batchNo=this.value"></div><div class="form-group"><label>账面数量</label><input type="number" onchange="resultItems[' + i + '].bookQty=parseFloat(this.value)||0"></div><div class="form-group"><label>实盘数量</label><input type="number" onchange="resultItems[' + i + '].actualQty=parseFloat(this.value)||0"></div><div class="form-group"><label>差异原因</label><input type="text" onchange="resultItems[' + i + '].reason=this.value"></div><div class="form-group"><button type="button" class="btn btn-danger btn-sm" onclick="removeResultRow(' + i + ')">删除</button></div></div>';
+  }).join('');
+}
+function openResultModal(taskId) {
+  currentTaskId = taskId;
+  document.getElementById('resultTaskId').value = taskId;
+  resultItems = []; renderResultRows();
+  document.getElementById('resultModal').classList.add('show');
+}
+async function submitCheckResult(e) {
+  e.preventDefault();
+  if (!resultItems.length) { showToast('请添加盘点行', 'warning'); return; }
+  try {
+    await apiPost('/inventory/check/tasks/' + currentTaskId + '/results', { items: resultItems });
+    showToast('盘点结果提交成功', 'success');
+    document.getElementById('resultModal').classList.remove('show');
+    resultItems = []; loadTaskList();
+  } catch(err) {}
+}
+async function approveCheck() {
+  if (!confirm('确认审批完成此盘点任务？')) return;
+  try { await apiPut('/inventory/check/tasks/' + currentTaskId + '/approve'); showToast('盘点任务审批完成', 'success'); document.getElementById('resultModal').classList.remove('show'); loadTaskList(); } catch(err) {}
+}
+async function loadTaskList() {
+  try {
+    var data = await apiGet('/inventory/check/tasks', { limit: 30 });
+    document.getElementById('taskList').innerHTML = (data && data.length) ? data.map(function(d) {
+      var statusMap = { PENDING: '<span class="badge badge-warning">待盘点</span>', IN_PROGRESS: '<span class="badge badge-info">盘点中</span>', COMPLETED: '<span class="badge badge-success">已完成</span>', APPROVED: '<span class="badge badge-info">已审批</span>' };
+      var typeMap = { FULL: '全面盘点', PARTIAL: '部分盘点', RANDOM: '随机抽盘' };
+      return '<tr><td>' + (d.taskNo || d.id) + '</td><td>' + (d.warehouseName || '-') + '</td><td>' + (typeMap[d.checkType] || d.checkType) + '</td><td>' + (statusMap[d.status] || d.status) + '</td><td>' + (d.checker || '-') + '</td><td>' + (d.diffCount || 0) + '</td><td>' + formatDate(d.createdAt) + '</td><td>' + (d.status === 'PENDING' || d.status === 'IN_PROGRESS' ? '<button class="btn btn-primary btn-sm" onclick="openResultModal(\'' + d.id + '\')">录入结果</button>' : '') + '</td></tr>';
+    }).join('') : '<tr><td colspan="8"><div class="empty-state"><p>暂无盘点任务</p></div></td></tr>';
+  } catch(e) {}
+}
+init();
+</script>

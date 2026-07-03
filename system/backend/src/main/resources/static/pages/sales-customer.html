@@ -1,0 +1,51 @@
+<div class="content-area">
+<h1 class="page-title">👤 销售管理 / 客户查询</h1>
+<div class="search-bar" style="max-width:500px;">
+  <input type="text" id="customerSearch" placeholder="搜索客户名称或手机号" oninput="searchCustomers()">
+  <button class="btn btn-primary" onclick="searchCustomers()">搜索</button>
+</div>
+<div id="customerCards" class="grid-2"></div>
+<!-- Detail Modal -->
+<div class="modal-overlay" id="customerDetailModal">
+  <div class="modal" style="width:700px;">
+    <div class="modal-header"><h3 id="detailCustomerName">客户详情</h3><button class="modal-close" onclick="document.getElementById('customerDetailModal').classList.remove('show')">×</button></div>
+    <div id="customerDetail"></div>
+  </div>
+</div>
+</div>
+<script>
+var customers = [];
+async function searchCustomers() {
+  var q = document.getElementById('customerSearch').value.trim();
+  try {
+    customers = await apiGet('/customers', { q: q || undefined });
+    renderCustomers(customers);
+  } catch(e) {}
+}
+function renderCustomers(data) {
+  if (!data || !data.length) {
+    document.getElementById('customerCards').innerHTML = '<div class="empty-state"><div class="empty-icon">👤</div><p>未找到客户</p></div>';
+    return;
+  }
+  document.getElementById('customerCards').innerHTML = data.map(function(c) {
+    var creditColor = (c.creditScore || 100) >= 80 ? 'badge-success' : (c.creditScore >= 60 ? 'badge-warning' : 'badge-danger');
+    return '<div class="card" style="cursor:pointer" onclick="showCustomerDetail(\'' + c.id + '\')"><div class="flex-between mb-12"><h4>' + c.name + '</h4><span class="badge ' + creditColor + '">信用: ' + (c.creditScore || 100) + '</span></div><p class="text-sm text-muted">📞 ' + (c.phone || '-') + ' | 🏢 ' + (c.company || '-') + '</p><p class="text-sm">💰 应收余额: <strong>' + formatMoney(c.arBalance) + '</strong> | 赊销额度: ' + formatMoney(c.creditLimit) + ' | 已用: ' + formatMoney(c.creditUsed) + '</p></div>';
+  }).join('');
+}
+async function showCustomerDetail(id) {
+  try {
+    var c = await apiGet('/customers/' + id);
+    document.getElementById('detailCustomerName').textContent = c.name + ' - 客户详情';
+    var html = '<div class="card"><h4>信用概况</h4><table class="data-table"><tr><td>信用评分</td><td><strong>' + (c.creditScore || 100) + '</strong></td><td>赊销额度</td><td>' + formatMoney(c.creditLimit) + '</td></tr><tr><td>已用额度</td><td>' + formatMoney(c.creditUsed) + '</td><td>应收余额</td><td>' + formatMoney(c.arBalance) + '</td></tr><tr><td>逾期金额</td><td class="text-danger">' + formatMoney(c.overdueAmount) + '</td><td>联系电话</td><td>' + (c.phone || '-') + '</td></tr></table></div>';
+    if (c.recentPurchases && c.recentPurchases.length) {
+      html += '<div class="card"><h4>最近3次采购</h4><table class="data-table"><thead><tr><th>日期</th><th>产品</th><th>数量</th><th>单价</th><th>金额</th></tr></thead><tbody>' + c.recentPurchases.map(function(p) { return '<tr><td>' + formatDate(p.date) + '</td><td>' + (p.productName || '-') + '</td><td>' + p.quantity + '</td><td>' + formatMoney(p.unitPrice) + '</td><td>' + formatMoney(p.amount) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    if (c.recentPrices && c.recentPrices.length) {
+      html += '<div class="card"><h4>最近3次价格</h4><table class="data-table"><thead><tr><th>产品</th><th>价格</th><th>日期</th></tr></thead><tbody>' + c.recentPrices.map(function(p) { return '<tr><td>' + (p.productName || '-') + '</td><td>' + formatMoney(p.price) + '</td><td>' + formatDate(p.date) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }
+    document.getElementById('customerDetail').innerHTML = html;
+    document.getElementById('customerDetailModal').classList.add('show');
+  } catch(err) {}
+}
+searchCustomers();
+</script>

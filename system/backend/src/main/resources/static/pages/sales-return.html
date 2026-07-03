@@ -1,0 +1,105 @@
+<div class="content-area">
+<h1 class="page-title">↩️ 销售管理 / 退货处理</h1>
+<div class="card">
+  <div class="card-header"><h3>退货处理</h3></div>
+  <form onsubmit="submitReturn(event)">
+    <div class="form-row">
+      <div class="form-group"><label>选择订单</label><select id="returnOrder" required onchange="loadOrderItems()"></select></div>
+      <div class="form-group"><label>退货原因</label><select id="returnReason" required><option value="">请选择</option><option value="QUALITY">质量问题</option><option value="EXPIRY">效期问题</option><option value="WRONG_ITEM">发错货</option><option value="CUSTOMER_REJECT">客户拒收</option><option value="OTHER">其他</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>质量问题</label><select id="qualityIssue"><option value="false">否</option><option value="true">是</option></select></div>
+      <div class="form-group"><label>仓库验收状态</label><select id="warehouseStatus"><option value="PENDING">待验收</option><option value="RECEIVED">已收货</option><option value="INSPECTED">已检验</option></select></div>
+    </div>
+    <div class="form-group"><label>备注</label><textarea id="returnRemark" rows="2"></textarea></div>
+    <h4 style="margin:12px 0;">退货明细</h4>
+    <table class="data-table" id="returnItemsTable">
+      <thead><tr><th>产品</th><th>已购数量</th><th>退货数量</th><th>单价</th></tr></thead>
+      <tbody id="returnItemsBody"></tbody>
+    </table>
+    <div class="flex-between mt-16" style="font-size:16px;font-weight:700;">
+      <span>退货金额:</span>
+      <span id="returnTotal" class="text-danger" style="font-size:20px;">¥0.00</span>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-danger">提交退货</button>
+      <button type="button" class="btn btn-warning" onclick="financeSettle()">💰 财务结算</button>
+    </div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header"><h3>退货记录</h3></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>退货单号</th><th>订单号</th><th>客户</th><th>金额</th><th>原因</th><th>质检</th><th>状态</th><th>日期</th></tr></thead>
+      <tbody id="returnList"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+var returnItems = [];
+var currentReturnId = null;
+async function init() {
+  try {
+    var orders = await apiGet('/sales/orders', { limit: 50 });
+    document.getElementById('returnOrder').innerHTML = '<option value="">请选择订单</option>' + orders.map(function(o) { return '<option value="' + o.id + '">' + (o.orderNo || o.id) + ' - ' + (o.customerName || '') + '</option>'; }).join('');
+  } catch(e) {}
+  loadReturnList();
+}
+async function loadOrderItems() {
+  var orderId = document.getElementById('returnOrder').value;
+  if (!orderId) return;
+  try {
+    var order = await apiGet('/sales/orders/' + orderId);
+    returnItems = (order.items || []).map(function(item) { return { productId: item.productId, productName: item.productName, purchasedQty: item.quantity, returnQty: 0, unitPrice: item.unitPrice }; });
+    renderReturnItems();
+  } catch(e) {}
+}
+function renderReturnItems() {
+  document.getElementById('returnItemsBody').innerHTML = returnItems.map(function(item, i) {
+    return '<tr><td>' + (item.productName || item.productId) + '</td><td>' + item.purchasedQty + '</td><td><input type="number" min="0" max="' + item.purchasedQty + '" value="' + (item.returnQty || 0) + '" onchange="returnItems[' + i + '].returnQty=parseFloat(this.value)||0;updateReturnTotal()" style="width:80px"></td><td>' + formatMoney(item.unitPrice) + '</td></tr>';
+  }).join('');
+  updateReturnTotal();
+}
+function updateReturnTotal() {
+  var total = returnItems.reduce(function(s, item) { return s + (item.returnQty || 0) * (item.unitPrice || 0); }, 0);
+  document.getElementById('returnTotal').textContent = formatMoney(total);
+}
+async function submitReturn(e) {
+  e.preventDefault();
+  var rItems = returnItems.filter(function(item) { return item.returnQty > 0; });
+  if (!rItems.length) { showToast('请填写退货数量', 'warning'); return; }
+  var data = {
+    orderId: document.getElementById('returnOrder').value,
+    reason: document.getElementById('returnReason').value,
+    qualityIssue: document.getElementById('qualityIssue').value === 'true',
+    warehouseStatus: document.getElementById('warehouseStatus').value,
+    remark: document.getElementById('returnRemark').value,
+    items: rItems.map(function(item) { return { productId: item.productId, quantity: item.returnQty, unitPrice: item.unitPrice }; })
+  };
+  try {
+    var result = await apiPost('/sales/returns', data);
+    currentReturnId = result.id;
+    showToast('退货已提交', 'success');
+    loadReturnList();
+  } catch(err) {}
+}
+async function financeSettle() {
+  if (!currentReturnId) { showToast('请先提交退货', 'warning'); return; }
+  try {
+    await apiPut('/sales/returns/' + currentReturnId + '/settle');
+    showToast('财务结算完成', 'success');
+  } catch(err) {}
+}
+async function loadReturnList() {
+  try {
+    var data = await apiGet('/sales/returns', { limit: 20 });
+    document.getElementById('returnList').innerHTML = (data && data.length) ? data.map(function(d) {
+      var reasonMap = { QUALITY: '质量问题', EXPIRY: '效期问题', WRONG_ITEM: '发错货', CUSTOMER_REJECT: '客户拒收', OTHER: '其他' };
+      return '<tr><td>' + (d.returnNo || d.id) + '</td><td>' + (d.orderNo || '-') + '</td><td>' + (d.customerName || '-') + '</td><td class="text-right text-danger">' + formatMoney(d.totalAmount) + '</td><td>' + (reasonMap[d.reason] || d.reason) + '</td><td>' + (d.qualityIssue ? '<span class="badge badge-danger">是</span>' : '<span class="badge badge-success">否</span>') + '</td><td><span class="badge badge-warning">' + (d.status || '-') + '</span></td><td>' + formatDate(d.createdAt) + '</td></tr>';
+    }).join('') : '<tr><td colspan="8"><div class="empty-state"><p>暂无退货记录</p></div></td></tr>';
+  } catch(e) {}
+}
+init();
+</script>

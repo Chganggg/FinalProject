@@ -1,0 +1,50 @@
+<div class="content-area">
+<h1 class="page-title">💳 财务管理 / 应收管理</h1>
+<div class="card">
+  <div class="card-header"><h3>账龄分析</h3></div>
+  <div class="summary-cards" id="agingBuckets"></div>
+</div>
+<div class="card">
+  <div class="card-header"><h3>客户应收列表</h3></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>客户</th><th>应收余额</th><th>逾期金额</th><th>逾期天数</th><th>状态</th><th>操作</th></tr></thead>
+      <tbody id="arList"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+async function init() {
+  await loadAgingBuckets();
+  await loadARList();
+}
+async function loadAgingBuckets() {
+  try {
+    var data = await apiGet('/finance/ar/aging');
+    document.getElementById('agingBuckets').innerHTML = [
+      { label: '0-30天', value: data.bucket30 || 0, icon: 'green' },
+      { label: '31-60天', value: data.bucket60 || 0, icon: 'blue' },
+      { label: '61-90天', value: data.bucket90 || 0, icon: 'orange' },
+      { label: '90天以上', value: data.bucketOver90 || 0, icon: 'red' }
+    ].map(function(b) { return '<div class="summary-card"><div class="card-icon ' + b.icon + '">💰</div><div class="card-info"><div class="card-value">' + formatMoney(b.value) + '</div><div class="card-label">' + b.label + '</div></div></div>'; }).join('');
+  } catch(e) {}
+}
+async function loadARList() {
+  try {
+    var data = await apiGet('/finance/ar', { limit: 30 });
+    document.getElementById('arList').innerHTML = (data && data.length) ? data.map(function(d) {
+      var statusMap = { NORMAL: '<span class="badge badge-success">正常</span>', OVERDUE: '<span class="badge badge-warning">逾期</span>', COLLECTION: '<span class="badge badge-danger">催收中</span>', LEGAL: '<span class="badge badge-danger">法务</span>' };
+      return '<tr><td>' + (d.customerName || '-') + '</td><td class="text-right">' + formatMoney(d.balance) + '</td><td class="text-right text-danger">' + formatMoney(d.overdueAmount) + '</td><td>' + (d.overdueDays || 0) + '</td><td>' + (statusMap[d.status] || d.status) + '</td><td><button class="btn btn-warning btn-sm" onclick="freezeCredit(\'' + d.customerId + '\')">冻结信用</button> <button class="btn btn-info btn-sm" onclick="generateCollection(\'' + d.id + '\')">生成催收</button></td></tr>';
+    }).join('') : '<tr><td colspan="6"><div class="empty-state"><p>暂无应收数据</p></div></td></tr>';
+  } catch(e) {}
+}
+async function freezeCredit(customerId) {
+  if (!confirm('确认冻结该客户的信用额度？')) return;
+  try { await apiPut('/customers/' + customerId + '/freeze-credit'); showToast('信用已冻结', 'success'); loadARList(); } catch(err) {}
+}
+async function generateCollection(arId) {
+  try { await apiPost('/finance/ar/' + arId + '/collection-task'); showToast('催收任务已生成', 'success'); } catch(err) {}
+}
+init();
+</script>

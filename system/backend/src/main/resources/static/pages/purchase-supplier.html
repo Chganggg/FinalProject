@@ -1,0 +1,84 @@
+<div class="content-area">
+<h1 class="page-title">🏭 采购管理 / 供应商资质</h1>
+<div class="card">
+  <div class="card-header"><h3>添加资质</h3></div>
+  <form onsubmit="addQualification(event)">
+    <div class="form-row">
+      <div class="form-group"><label>供应商</label><select id="qualSupplier" required></select></div>
+      <div class="form-group"><label>资质类型</label><select id="qualType" required><option value="">请选择</option><option value="BUSINESS_LICENSE">营业执照</option><option value="PRODUCTION_LICENSE">生产许可证</option><option value="QUALITY_CERT">质量认证</option><option value="ENVIRONMENTAL_CERT">环保认证</option><option value="SAFETY_CERT">安全认证</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>资质编号</label><input type="text" id="qualNo" required></div>
+      <div class="form-group"><label>到期日期</label><input type="date" id="qualExpiry" required></div>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">添加资质</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header"><h3>供应商列表</h3></div>
+  <div id="supplierList"></div>
+</div>
+<!-- Score Modal -->
+<div class="modal-overlay" id="scoreModal">
+  <div class="modal">
+    <div class="modal-header"><h3>供应商评分</h3><button class="modal-close" onclick="document.getElementById('scoreModal').classList.remove('show')">×</button></div>
+    <form onsubmit="submitScore(event)">
+      <input type="hidden" id="scoreSupplierId">
+      <div class="form-group"><label>质量评分 (1-100)</label><input type="number" id="scoreQuality" min="1" max="100" required></div>
+      <div class="form-group"><label>交付评分 (1-100)</label><input type="number" id="scoreDelivery" min="1" max="100" required></div>
+      <div class="form-group"><label>价格评分 (1-100)</label><input type="number" id="scorePrice" min="1" max="100" required></div>
+      <div class="form-group"><label>服务评分 (1-100)</label><input type="number" id="scoreService" min="1" max="100" required></div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">提交评分</button></div>
+    </form>
+  </div>
+</div>
+</div>
+<script>
+async function init() {
+  try {
+    var supps = await apiGet('/suppliers');
+    document.getElementById('qualSupplier').innerHTML = '<option value="">请选择供应商</option>' + supps.map(function(s) { return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('');
+  } catch(e) {}
+  loadSupplierList();
+}
+async function addQualification(e) {
+  e.preventDefault();
+  var data = {
+    supplierId: document.getElementById('qualSupplier').value,
+    type: document.getElementById('qualType').value,
+    certNo: document.getElementById('qualNo').value,
+    expiryDate: document.getElementById('qualExpiry').value
+  };
+  try { await apiPost('/suppliers/qualifications', data); showToast('资质添加成功', 'success'); loadSupplierList(); } catch(err) {}
+}
+async function loadSupplierList() {
+  try {
+    var data = await apiGet('/suppliers', { includeQualifications: true });
+    document.getElementById('supplierList').innerHTML = (data && data.length) ? data.map(function(s) {
+      var qualHtml = '';
+      if (s.qualifications && s.qualifications.length) {
+        qualHtml = '<div class="mt-8">' + s.qualifications.map(function(q) {
+          var days = q.daysUntilExpiry;
+          var badge = days <= 7 ? 'badge-danger' : days <= 15 ? 'badge-warning' : days <= 30 ? 'badge-warning' : days <= 90 ? 'badge-info' : 'badge-success';
+          var typeMap = { BUSINESS_LICENSE: '营业执照', PRODUCTION_LICENSE: '生产许可证', QUALITY_CERT: '质量认证', ENVIRONMENTAL_CERT: '环保认证', SAFETY_CERT: '安全认证' };
+          return '<span class="badge ' + badge + '" style="margin-right:4px">' + (typeMap[q.type] || q.type) + ': ' + formatDate(q.expiryDate) + (q.expired ? ' (已过期!)' : ' (' + days + '天)') + '</span>';
+        }).join('') + '</div>';
+      }
+      return '<div class="card" style="border-left:4px solid var(--primary)"><div class="flex-between"><h4>' + s.name + '</h4><button class="btn btn-outline btn-sm" onclick="openScoreModal(\'' + s.id + '\')">评分</button></div><p class="text-sm text-muted">📞 ' + (s.phone || '-') + ' | 📧 ' + (s.email || '-') + ' | 评分: ' + (s.score || '-') + '</p>' + qualHtml + '</div>';
+    }).join('') : '<div class="empty-state"><p>暂无供应商数据</p></div>';
+  } catch(e) {}
+}
+function openScoreModal(supplierId) { document.getElementById('scoreSupplierId').value = supplierId; document.getElementById('scoreModal').classList.add('show'); }
+async function submitScore(e) {
+  e.preventDefault();
+  var data = {
+    supplierId: document.getElementById('scoreSupplierId').value,
+    qualityScore: parseInt(document.getElementById('scoreQuality').value),
+    deliveryScore: parseInt(document.getElementById('scoreDelivery').value),
+    priceScore: parseInt(document.getElementById('scorePrice').value),
+    serviceScore: parseInt(document.getElementById('scoreService').value)
+  };
+  try { await apiPost('/suppliers/scores', data); showToast('评分提交成功', 'success'); document.getElementById('scoreModal').classList.remove('show'); loadSupplierList(); } catch(err) {}
+}
+init();
+</script>

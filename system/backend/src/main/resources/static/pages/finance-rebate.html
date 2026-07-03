@@ -1,0 +1,88 @@
+<div class="content-area">
+<h1 class="page-title">🎁 财务管理 / 返利管理</h1>
+<div class="card">
+  <div class="card-header"><h3>返利计算</h3></div>
+  <form onsubmit="calculateRebate(event)">
+    <div class="form-row">
+      <div class="form-group"><label>供应商</label><select id="rebateSupplier" required></select></div>
+      <div class="form-group"><label>开始日期</label><input type="date" id="rebateStart" required></div>
+      <div class="form-group"><label>结束日期</label><input type="date" id="rebateEnd" required></div>
+    </div>
+    <button type="submit" class="btn btn-primary">计算返利</button>
+  </form>
+  <div id="rebateResult" class="mt-16"></div>
+</div>
+<div class="card">
+  <div class="card-header"><h3>返利结算 (冲抵应收)</h3></div>
+  <form onsubmit="settleRebate(event)">
+    <div class="form-row">
+      <div class="form-group"><label>返利编号</label><select id="settleRebateId" required></select></div>
+      <div class="form-group"><label>冲抵应收</label><select id="settleARId" required></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>返利金额</label><input type="number" id="settleRebateAmount" step="0.01" required readonly></div>
+      <div class="form-group"><label>冲抵金额</label><input type="number" id="settleAmount" step="0.01" required></div>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-success">确认结算</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header"><h3>返利记录</h3></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>编号</th><th>供应商</th><th>期间</th><th>采购额</th><th>返利金额</th><th>状态</th></tr></thead>
+      <tbody id="rebateList"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+var currentRebateAmount = 0;
+var currentRebateId = null;
+async function init() {
+  try {
+    var supps = await apiGet('/suppliers');
+    var opts = '<option value="">请选择供应商</option>' + supps.map(function(s) { return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('');
+    document.getElementById('rebateSupplier').innerHTML = opts;
+  } catch(e) {}
+  loadRebateList();
+}
+async function calculateRebate(e) {
+  e.preventDefault();
+  var data = { supplierId: document.getElementById('rebateSupplier').value, startDate: document.getElementById('rebateStart').value, endDate: document.getElementById('rebateEnd').value };
+  try {
+    var result = await apiPost('/finance/rebates/calculate', data);
+    document.getElementById('rebateResult').innerHTML = '<div class="alert alert-success"><strong>计算结果:</strong> 期间采购额: ' + formatMoney(result.totalPurchase) + ' | 返利比例: ' + (result.rebateRate || 0) + '% | 返利金额: <strong>' + formatMoney(result.rebateAmount) + '</strong></div><button class="btn btn-primary btn-sm mt-8" onclick="saveRebate(' + result.rebateAmount + ')">保存返利</button>';
+    currentRebateAmount = result.rebateAmount;
+  } catch(err) {}
+}
+async function saveRebate(amount) {
+  var data = { supplierId: document.getElementById('rebateSupplier').value, startDate: document.getElementById('rebateStart').value, endDate: document.getElementById('rebateEnd').value, amount: amount };
+  try { var result = await apiPost('/finance/rebates', data); currentRebateId = result.id; showToast('返利已保存', 'success'); loadRebateList(); updateSettleSelects(); } catch(err) {}
+}
+async function settleRebate(e) {
+  e.preventDefault();
+  var data = { rebateId: document.getElementById('settleRebateId').value, receivableId: document.getElementById('settleARId').value, amount: parseFloat(document.getElementById('settleAmount').value) };
+  try { await apiPost('/finance/rebates/settle', data); showToast('返利结算成功', 'success'); } catch(err) {}
+}
+async function updateSettleSelects() {
+  try {
+    var rebates = await apiGet('/finance/rebates', { status: 'PENDING' });
+    document.getElementById('settleRebateId').innerHTML = '<option value="">请选择</option>' + rebates.map(function(r) { return '<option value="' + r.id + '">' + (r.rebateNo || r.id) + ' - ' + formatMoney(r.amount) + '</option>'; }).join('');
+  } catch(e) {}
+  try {
+    var ars = await apiGet('/finance/ar');
+    document.getElementById('settleARId').innerHTML = '<option value="">请选择</option>' + ars.map(function(a) { return '<option value="' + a.id + '">' + (a.customerName || '') + ' - ' + formatMoney(a.balance) + '</option>'; }).join('');
+  } catch(e) {}
+}
+async function loadRebateList() {
+  try {
+    var data = await apiGet('/finance/rebates', { limit: 20 });
+    document.getElementById('rebateList').innerHTML = (data && data.length) ? data.map(function(d) {
+      var statusMap = { PENDING: '<span class="badge badge-warning">待结算</span>', SETTLED: '<span class="badge badge-success">已结算</span>' };
+      return '<tr><td>' + (d.rebateNo || d.id) + '</td><td>' + (d.supplierName || '-') + '</td><td>' + formatDate(d.startDate) + ' ~ ' + formatDate(d.endDate) + '</td><td class="text-right">' + formatMoney(d.totalPurchase) + '</td><td class="text-right text-success">' + formatMoney(d.amount) + '</td><td>' + (statusMap[d.status] || d.status) + '</td></tr>';
+    }).join('') : '<tr><td colspan="6"><div class="empty-state"><p>暂无返利记录</p></div></td></tr>';
+  } catch(e) {}
+}
+init();
+</script>

@@ -1,0 +1,83 @@
+<div class="content-area">
+<h1 class="page-title">✍️ 审批中心</h1>
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('pending')">待审批</button>
+  <button class="tab-btn" onclick="switchTab('approved')">已审批</button>
+</div>
+<div class="tab-content active" id="tab-pending">
+  <div id="pendingApprovals"></div>
+</div>
+<div class="tab-content" id="tab-approved">
+  <div id="approvedList"></div>
+</div>
+<!-- Detail Modal -->
+<div class="modal-overlay" id="approvalDetailModal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="approvalDetailTitle">审批详情</h3><button class="modal-close" onclick="document.getElementById('approvalDetailModal').classList.remove('show')">×</button></div>
+    <div id="approvalDetail"></div>
+    <div class="form-group mt-16"><label>审批意见</label><textarea id="approvalComment" rows="3" placeholder="请输入审批意见"></textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-success" onclick="handleApproval('APPROVE')">✓ 批准</button>
+      <button class="btn btn-danger" onclick="handleApproval('REJECT')">✗ 驳回</button>
+      <button class="btn btn-info" onclick="handleApproval('TRANSFER')">↗ 转交</button>
+      <button class="btn btn-outline" onclick="document.getElementById('approvalDetailModal').classList.remove('show')">取消</button>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+var currentApprovalId = null;
+var currentTab = 'pending';
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.toggle('active', (tab === 'pending' ? b.textContent.indexOf('待审批') !== -1 : b.textContent.indexOf('已审批') !== -1)); });
+  document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+  document.getElementById('tab-' + tab).classList.add('active');
+  loadApprovals();
+}
+async function loadApprovals() {
+  var status = currentTab === 'pending' ? 'PENDING' : 'APPROVED,REJECTED';
+  try {
+    var data = await apiGet('/approvals', { status: status, limit: 30 });
+    var target = document.getElementById(currentTab === 'pending' ? 'pendingApprovals' : 'approvedList');
+    var typeMap = { PURCHASE_PLAN: '采购计划', PURCHASE_ORDER: '采购订单', CREDIT_SALE: '赊销', RETURN: '退货', FIFO_OVERRIDE: 'FIFO例外', DAMAGE: '破损', SUBSIDY: '补贴' };
+    if (data && data.length) {
+      target.innerHTML = data.map(function(a) {
+        var statusBadge = { PENDING: '<span class="badge badge-warning">待审批</span>', APPROVED: '<span class="badge badge-success">已批准</span>', REJECTED: '<span class="badge badge-danger">已驳回</span>' };
+        var actions = currentTab === 'pending' ? '<button class="btn btn-primary btn-sm" onclick="showApprovalDetail(\'' + a.id + '\')">审批</button>' : '';
+        return '<div class="card" style="border-left:4px solid var(--' + (currentTab === 'pending' ? 'warning' : 'info') + ')"><div class="flex-between"><div><strong>' + (typeMap[a.businessType] || a.businessType) + '</strong> - ' + a.title + '</div>' + actions + '</div><p class="text-sm text-muted mt-8">申请人: ' + (a.requestorName || a.requestor || '-') + ' | 时间: ' + formatDateTime(a.createdAt) + ' | ' + (statusBadge[a.status] || '') + '</p></div>';
+      }).join('');
+    } else {
+      target.innerHTML = '<div class="empty-state"><p>' + (currentTab === 'pending' ? '暂无待审批事项' : '暂无审批记录') + '</p></div>';
+    }
+  } catch(e) {}
+}
+async function showApprovalDetail(id) {
+  currentApprovalId = id;
+  try {
+    var a = await apiGet('/approvals/' + id);
+    document.getElementById('approvalDetailTitle').textContent = a.title || '审批详情';
+    document.getElementById('approvalDetail').innerHTML = '<table class="data-table">' + Object.keys(a).filter(function(k) { return ['id', 'title'].indexOf(k) === -1; }).map(function(k) { return '<tr><td>' + k + '</td><td>' + (typeof a[k] === 'object' ? JSON.stringify(a[k]) : (a[k] || '-')) + '</td></tr>'; }).join('') + '</table>';
+    document.getElementById('approvalDetailModal').classList.add('show');
+  } catch(err) {}
+}
+async function handleApproval(action) {
+  var comment = document.getElementById('approvalComment').value;
+  if (action === 'REJECT' && !comment) { showToast('请输入驳回原因', 'warning'); return; }
+  var url = '/approvals/' + currentApprovalId + '/' + (action === 'TRANSFER' ? 'transfer' : (action === 'APPROVE' ? 'approve' : 'reject'));
+  try {
+    if (action === 'TRANSFER') {
+      var targetUser = prompt('请输入转交目标用户名:');
+      if (!targetUser) return;
+      await apiPut(url, { comment: comment, transferTo: targetUser });
+    } else {
+      await apiPut(url, { comment: comment });
+    }
+    showToast(action === 'APPROVE' ? '已批准' : action === 'REJECT' ? '已驳回' : '已转交', 'success');
+    document.getElementById('approvalDetailModal').classList.remove('show');
+    document.getElementById('approvalComment').value = '';
+    loadApprovals();
+  } catch(err) {}
+}
+loadApprovals();
+</script>

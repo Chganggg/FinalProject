@@ -1,0 +1,147 @@
+<div class="content-area">
+<h1 class="page-title">📊 老板看板 / 经营看板</h1>
+<!-- First Screen: Key Metrics -->
+<div class="summary-cards" id="bossMetrics"></div>
+
+<!-- Salesman Ranking + Overdue Risk -->
+<div class="grid-2 mb-16">
+  <div class="card">
+    <div class="card-header"><h3>🏆 销售员排名</h3></div>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr><th>排名</th><th>销售员</th><th>销售额</th><th>回款额</th><th>赊销额</th></tr></thead>
+        <tbody id="salesmanRanking"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h3>⚠ 逾期风险</h3></div>
+    <div id="overdueRisks"></div>
+  </div>
+</div>
+
+<!-- Bad Debt + Region Drilldown + Credit Unlock -->
+<div class="grid-3 mb-16">
+  <div class="card" style="text-align:center">
+    <h4>坏账率</h4>
+    <div style="font-size:48px;font-weight:700;color:var(--danger)" id="badDebtRate">0%</div>
+    <p class="text-sm text-muted">坏账金额: <span id="badDebtAmount">¥0.00</span></p>
+  </div>
+  <div class="card">
+    <div class="card-header"><h4>🌍 区域分布</h4></div>
+    <div id="regionDrilldown"></div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h4>农药合规</h4></div>
+    <div id="pesticideCompliance"></div>
+  </div>
+</div>
+
+<!-- Credit Unlock -->
+<div class="card mb-16">
+  <div class="card-header"><h3>🔓 信用解锁 (需二次认证)</h3></div>
+  <div class="form-row">
+    <div class="form-group"><label>客户</label><select id="unlockCustomer"></select></div>
+    <div class="form-group"><label>管理员密码</label><input type="password" id="unlockPassword" placeholder="二次认证密码"></div>
+  </div>
+  <button class="btn btn-warning" onclick="unlockCredit()">解锁信用</button>
+</div>
+
+<!-- Risk Warnings + Export -->
+<div class="card">
+  <div class="card-header"><h3>⚠ 风险预警</h3></div>
+  <div id="riskWarnings"></div>
+  <div class="form-actions">
+    <button class="btn btn-success" onclick="exportBossReport()">📑 导出报表</button>
+  </div>
+</div>
+</div>
+<script>
+async function init() {
+  await loadBossMetrics();
+  await loadSalesmanRanking();
+  await loadOverdueRisks();
+  await loadBadDebt();
+  await loadRegionDrilldown();
+  await loadPesticideCompliance();
+  await loadRiskWarnings();
+  loadUnlockCustomers();
+}
+async function loadBossMetrics() {
+  try {
+    var data = await apiGet('/boss/metrics');
+    document.getElementById('bossMetrics').innerHTML = [
+      { label: '今日销售额', value: data.todaySales || 0, icon: 'green' },
+      { label: '今日回款', value: data.todayPayment || 0, icon: 'blue' },
+      { label: '新增赊销', value: data.newCredit || 0, icon: 'orange' },
+      { label: '库存资金占用', value: data.inventoryValue || 0, icon: 'red' },
+      { label: '赊销占比', value: (data.creditRatio || 0) + '%', icon: 'blue', isStr: true }
+    ].map(function(b) { return '<div class="summary-card"><div class="card-icon ' + b.icon + '">📊</div><div class="card-info"><div class="card-value">' + (b.isStr ? b.value : formatMoney(b.value)) + '</div><div class="card-label">' + b.label + '</div></div></div>'; }).join('');
+  } catch(e) {}
+}
+async function loadSalesmanRanking() {
+  try {
+    var data = await apiGet('/boss/salesman-ranking');
+    document.getElementById('salesmanRanking').innerHTML = (data && data.length) ? data.map(function(s, i) {
+      return '<tr><td>' + (i + 1) + '</td><td>' + s.name + '</td><td class="text-right">' + formatMoney(s.totalSales) + '</td><td class="text-right">' + formatMoney(s.totalPayment) + '</td><td class="text-right">' + formatMoney(s.totalCredit) + '</td></tr>';
+    }).join('') : '<tr><td colspan="5"><p class="text-muted">暂无数据</p></td></tr>';
+  } catch(e) {}
+}
+async function loadOverdueRisks() {
+  try {
+    var data = await apiGet('/boss/overdue-risks');
+    document.getElementById('overdueRisks').innerHTML = (data && data.length) ? data.map(function(r) {
+      return '<div class="alert alert-danger mb-8"><strong>' + r.customerName + '</strong> - 逾期金额: ' + formatMoney(r.overdueAmount) + ' - 逾期 ' + r.overdueDays + ' 天</div>';
+    }).join('') : '<div class="alert alert-success">暂无逾期风险</div>';
+  } catch(e) {}
+}
+async function loadBadDebt() {
+  try {
+    var data = await apiGet('/boss/bad-debt');
+    document.getElementById('badDebtRate').textContent = (data.rate || 0).toFixed(2) + '%';
+    document.getElementById('badDebtAmount').textContent = formatMoney(data.amount || 0);
+  } catch(e) {}
+}
+async function loadRegionDrilldown() {
+  try {
+    var data = await apiGet('/boss/region-drilldown');
+    document.getElementById('regionDrilldown').innerHTML = (data && data.length) ? data.map(function(r) {
+      return '<div class="flex-between mb-4"><span>' + r.region + '</span><span class="font-bold">' + formatMoney(r.totalSales) + '</span></div>';
+    }).join('') : '<p class="text-muted">暂无数据</p>';
+  } catch(e) {}
+}
+async function loadPesticideCompliance() {
+  try {
+    var data = await apiGet('/pesticide/trace/compliance');
+    document.getElementById('pesticideCompliance').innerHTML = '<p>完整率: <strong>' + (data.completenessRate || 0) + '%</strong></p><p>签名率: <strong>' + (data.signRate || 0) + '%</strong></p><p class="' + (data.compliant ? 'text-success' : 'text-danger') + '">' + (data.compliant ? '✓ 合规' : '⚠ 不合规') + '</p>';
+  } catch(e) {}
+}
+async function loadRiskWarnings() {
+  try {
+    var data = await apiGet('/boss/risk-warnings');
+    document.getElementById('riskWarnings').innerHTML = (data && data.length) ? data.map(function(w) {
+      var cls = w.severity === 'HIGH' ? 'alert-danger' : w.severity === 'MEDIUM' ? 'alert-warning' : 'alert-info';
+      return '<div class="alert ' + cls + '"><strong>' + w.title + '</strong>: ' + w.message + '</div>';
+    }).join('') : '<div class="alert alert-success">当前无风险预警</div>';
+  } catch(e) {}
+}
+async function loadUnlockCustomers() {
+  try {
+    var data = await apiGet('/customers', { creditFrozen: true });
+    document.getElementById('unlockCustomer').innerHTML = '<option value="">请选择客户</option>' + (data || []).map(function(c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join('');
+  } catch(e) {}
+}
+async function unlockCredit() {
+  var customerId = document.getElementById('unlockCustomer').value;
+  var password = document.getElementById('unlockPassword').value;
+  if (!customerId || !password) { showToast('请选择客户并输入管理员密码', 'warning'); return; }
+  try {
+    await apiPost('/customers/' + customerId + '/unlock-credit', { password: password });
+    showToast('信用已解锁', 'success');
+  } catch(err) {}
+}
+async function exportBossReport() {
+  try { await apiGet('/boss/report/export'); showToast('报表导出成功', 'success'); } catch(e) {}
+}
+init();
+</script>

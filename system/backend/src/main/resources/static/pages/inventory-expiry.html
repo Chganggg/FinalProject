@@ -1,0 +1,61 @@
+<div class="content-area">
+<h1 class="page-title">⏰ 库存管理 / 效期预警</h1>
+<div class="flex-between mb-16">
+  <div class="search-bar" style="margin-bottom:0;flex:1;max-width:400px;">
+    <input type="text" id="searchInput" placeholder="搜索产品名称或批次号" oninput="filterWarnings()">
+  </div>
+  <button class="btn btn-primary" onclick="scanExpiry()">🔍 扫描预警</button>
+</div>
+<div id="warningCards" class="grid-2"></div>
+<div class="card mt-16">
+  <div class="card-header"><h3>处理历史</h3></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>批次号</th><th>产品</th><th>到期日期</th><th>处理方式</th><th>操作人</th><th>操作时间</th></tr></thead>
+      <tbody id="historyList"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+var allWarnings = [];
+async function loadWarnings() {
+  try {
+    allWarnings = await apiGet('/inventory/expiry-warnings');
+    renderWarnings(allWarnings);
+    loadHistory();
+  } catch(e) { document.getElementById('warningCards').innerHTML = '<div class="empty-state"><p>暂无预警数据</p></div>'; }
+}
+function renderWarnings(data) {
+  if (!data || !data.length) { document.getElementById('warningCards').innerHTML = '<div class="empty-state"><p>暂无预警，所有库存效期正常</p></div>'; return; }
+  document.getElementById('warningCards').innerHTML = data.map(function(w) {
+    var isRed = w.daysUntilExpiry <= 30;
+    var borderColor = isRed ? 'var(--danger)' : 'var(--warning)';
+    var bgColor = isRed ? '#fff5f5' : '#fffdf5';
+    return '<div class="card" style="border-left:4px solid ' + borderColor + '; background:' + bgColor + '"><h4 style="color:' + (isRed ? 'var(--danger)' : 'var(--warning)') + '">' + (isRed ? '🔴 严重预警' : '🟡 一般预警') + ' - ' + w.daysUntilExpiry + '天到期</h4><p><strong>产品:</strong> ' + (w.productName || '-') + ' | <strong>批次:</strong> ' + (w.batchNo || '-') + '</p><p><strong>生产日期:</strong> ' + formatDate(w.productionDate) + ' | <strong>到期日期:</strong> ' + formatDate(w.expiryDate) + ' | <strong>库存:</strong> ' + (w.quantity || 0) + '</p><p><strong>仓库:</strong> ' + (w.warehouseName || '-') + ' | <strong>货位:</strong> ' + (w.locationCode || '-') + '</p><div class="flex-between mt-12"><button class="btn btn-warning btn-sm" onclick="handleAction(\'' + w.batchNo + '\',\'QUARANTINE\')">🔒 隔离</button><button class="btn btn-danger btn-sm" onclick="handleAction(\'' + w.batchNo + '\',\'SCRAP\')">🗑 报废</button><button class="btn btn-info btn-sm" onclick="handleAction(\'' + w.batchNo + '\',\'RECALL\')">📢 召回</button><button class="btn btn-success btn-sm" onclick="handleAction(\'' + w.batchNo + '\',\'PROMOTE\')">🏷 促销</button></div></div>';
+  }).join('');
+}
+function filterWarnings() {
+  var q = document.getElementById('searchInput').value.toLowerCase();
+  var filtered = allWarnings.filter(function(w) { return (w.productName || '').toLowerCase().indexOf(q) !== -1 || (w.batchNo || '').toLowerCase().indexOf(q) !== -1; });
+  renderWarnings(filtered);
+}
+async function scanExpiry() {
+  showToast('正在扫描效期...', 'info');
+  try { await apiPost('/inventory/expiry/scan'); showToast('扫描完成', 'success'); loadWarnings(); } catch(e) {}
+}
+async function handleAction(batchNo, action) {
+  var actionNames = { QUARANTINE: '隔离', SCRAP: '报废', RECALL: '召回', PROMOTE: '促销' };
+  if (!confirm('确认对批次 ' + batchNo + ' 执行【' + (actionNames[action] || action) + '】操作？')) return;
+  try { await apiPost('/inventory/expiry/action', { batchNo: batchNo, action: action }); showToast('操作成功', 'success'); loadWarnings(); } catch(e) {}
+}
+async function loadHistory() {
+  try {
+    var data = await apiGet('/inventory/expiry/actions', { limit: 20 });
+    document.getElementById('historyList').innerHTML = (data && data.length) ? data.map(function(d) {
+      return '<tr><td>' + (d.batchNo || '-') + '</td><td>' + (d.productName || '-') + '</td><td>' + formatDate(d.expiryDate) + '</td><td>' + (d.action || '-') + '</td><td>' + (d.operator || '-') + '</td><td>' + formatDateTime(d.createdAt) + '</td></tr>';
+    }).join('') : '<tr><td colspan="6"><div class="empty-state"><p>暂无处理记录</p></div></td></tr>';
+  } catch(e) {}
+}
+loadWarnings();
+</script>

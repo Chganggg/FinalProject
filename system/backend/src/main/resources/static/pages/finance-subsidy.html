@@ -1,0 +1,79 @@
+<div class="content-area">
+<h1 class="page-title">🏛️ 财务管理 / 补贴管理</h1>
+<div class="card">
+  <div class="card-header"><h3>补贴申请</h3></div>
+  <form onsubmit="submitSubsidy(event)">
+    <div class="form-row">
+      <div class="form-group"><label>批次号 *</label><input type="text" id="subsidyBatch" required></div>
+      <div class="form-group"><label>发票 *</label><select id="subsidyInvoice" required></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>订单 *</label><select id="subsidyOrder" required></select></div>
+      <div class="form-group"><label>政策依据 *</label><input type="text" id="subsidyPolicy" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>补贴金额</label><input type="number" id="subsidyAmount" step="0.01" required></div>
+      <div class="form-group"><label>申请日期</label><input type="date" id="subsidyDate" required></div>
+    </div>
+    <div class="form-group"><label>备注</label><textarea id="subsidyRemark" rows="2"></textarea></div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">提交补贴申请</button>
+      <button type="button" class="btn btn-warning" onclick="batchPayWithSecondSign()">批量发放(需二次签名)</button>
+    </div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header"><h3>补贴列表</h3></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>编号</th><th>批次</th><th>发票</th><th>订单</th><th>金额</th><th>政策</th><th>状态</th><th>日期</th></tr></thead>
+      <tbody id="subsidyList"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+document.getElementById('subsidyDate').valueAsDate = new Date();
+async function init() {
+  try {
+    var invoices = await apiGet('/finance/invoices');
+    document.getElementById('subsidyInvoice').innerHTML = '<option value="">请选择发票</option>' + invoices.map(function(i) { return '<option value="' + i.id + '">' + i.invoiceNo + '</option>'; }).join('');
+  } catch(e) {}
+  try {
+    var orders = await apiGet('/sales/orders');
+    document.getElementById('subsidyOrder').innerHTML = '<option value="">请选择订单</option>' + orders.map(function(o) { return '<option value="' + o.id + '">' + (o.orderNo || o.id) + '</option>'; }).join('');
+  } catch(e) {}
+  loadSubsidyList();
+}
+async function submitSubsidy(e) {
+  e.preventDefault();
+  var data = {
+    batchNo: document.getElementById('subsidyBatch').value,
+    invoiceId: document.getElementById('subsidyInvoice').value,
+    orderId: document.getElementById('subsidyOrder').value,
+    policy: document.getElementById('subsidyPolicy').value,
+    amount: parseFloat(document.getElementById('subsidyAmount').value),
+    applicationDate: document.getElementById('subsidyDate').value,
+    remark: document.getElementById('subsidyRemark').value
+  };
+  try { await apiPost('/finance/subsidies', data); showToast('补贴申请已提交', 'success'); loadSubsidyList(); } catch(err) {}
+}
+async function batchPayWithSecondSign() {
+  var password = prompt('请输入二次签名密码:');
+  if (!password) return;
+  try {
+    await apiPost('/finance/subsidies/batch-pay', { password: password });
+    showToast('批量发放已执行', 'success');
+  } catch(err) {}
+}
+async function loadSubsidyList() {
+  try {
+    var data = await apiGet('/finance/subsidies', { limit: 20 });
+    document.getElementById('subsidyList').innerHTML = (data && data.length) ? data.map(function(d) {
+      var statusMap = { PENDING: '<span class="badge badge-warning">待审批</span>', APPROVED: '<span class="badge badge-info">已批准</span>', PAID: '<span class="badge badge-success">已发放</span>', REJECTED: '<span class="badge badge-danger">已驳回</span>' };
+      return '<tr><td>' + (d.subsidyNo || d.id) + '</td><td>' + d.batchNo + '</td><td>' + d.invoiceNo + '</td><td>' + (d.orderNo || '-') + '</td><td class="text-right text-success">' + formatMoney(d.amount) + '</td><td>' + d.policy + '</td><td>' + (statusMap[d.status] || d.status) + '</td><td>' + formatDate(d.applicationDate) + '</td></tr>';
+    }).join('') : '<tr><td colspan="8"><div class="empty-state"><p>暂无补贴记录</p></div></td></tr>';
+  } catch(e) {}
+}
+init();
+</script>

@@ -1,0 +1,65 @@
+<div class="content-area">
+<h1 class="page-title">📈 财务管理 / 利润分析</h1>
+<div class="summary-cards" id="profitSummary"></div>
+<div class="card">
+  <div class="card-header"><h3>月度利润趋势</h3></div>
+  <div class="search-bar" style="max-width:300px;">
+    <input type="number" id="profitYear" value="2026" placeholder="年份" onchange="loadMonthlyProfit()">
+    <button class="btn btn-primary" onclick="loadMonthlyProfit()">查询</button>
+  </div>
+  <div style="overflow-x:auto;">
+    <table class="data-table" id="monthlyTable">
+      <thead><tr><th>月份</th><th>销售额</th><th>成本</th><th>毛利</th><th>毛利率</th><th>补贴</th><th>净利润(含补贴)</th><th>净利润(不含补贴)</th></tr></thead>
+      <tbody id="monthlyBody"></tbody>
+    </table>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><h3>产品利润率</h3></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>产品</th><th>销售额</th><th>成本</th><th>毛利</th><th>毛利率</th></tr></thead>
+      <tbody id="productMarginList"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+async function init() {
+  await loadProfitSummary();
+  await loadMonthlyProfit();
+  await loadProductMargin();
+}
+async function loadProfitSummary() {
+  try {
+    var data = await apiGet('/finance/profit/summary');
+    document.getElementById('profitSummary').innerHTML = [
+      { label: '总销售额', value: data.totalSales || 0, icon: 'green', cls: '' },
+      { label: '总成本', value: data.totalCost || 0, icon: 'red', cls: '' },
+      { label: '毛利', value: data.grossProfit || 0, icon: 'blue', cls: '' },
+      { label: '毛利率', value: (data.grossMargin || 0) + '%', icon: 'green', cls: '' },
+      { label: '补贴收入', value: data.totalSubsidy || 0, icon: 'orange', cls: '' },
+      { label: '净利润(不含补贴)', value: data.netProfitExclSubsidy || 0, icon: 'red', cls: '' },
+      { label: '净利润(含补贴)', value: data.netProfitInclSubsidy || 0, icon: 'green', cls: '' }
+    ].map(function(b) { return '<div class="summary-card"><div class="card-icon ' + b.icon + '">📊</div><div class="card-info"><div class="card-value ' + b.cls + '">' + (typeof b.value === 'string' ? b.value : formatMoney(b.value)) + '</div><div class="card-label">' + b.label + '</div></div></div>'; }).join('');
+  } catch(e) {}
+}
+async function loadMonthlyProfit() {
+  var year = document.getElementById('profitYear').value || 2026;
+  try {
+    var data = await apiGet('/finance/profit/monthly', { year: year });
+    document.getElementById('monthlyBody').innerHTML = (data && data.length) ? data.map(function(m) {
+      return '<tr><td>' + m.month + '月</td><td class="text-right">' + formatMoney(m.sales) + '</td><td class="text-right">' + formatMoney(m.cost) + '</td><td class="text-right">' + formatMoney(m.grossProfit) + '</td><td class="text-right">' + (m.grossMargin || 0).toFixed(1) + '%</td><td class="text-right text-success">' + formatMoney(m.subsidy) + '</td><td class="text-right text-success">' + formatMoney(m.netProfitInclSubsidy) + '</td><td class="text-right">' + formatMoney(m.netProfitExclSubsidy) + '</td></tr>';
+    }).join('') : '<tr><td colspan="8"><div class="empty-state"><p>暂无数据</p></div></td></tr>';
+  } catch(e) {}
+}
+async function loadProductMargin() {
+  try {
+    var data = await apiGet('/finance/profit/by-product');
+    document.getElementById('productMarginList').innerHTML = (data && data.length) ? data.map(function(p) {
+      return '<tr><td>' + p.productName + '</td><td class="text-right">' + formatMoney(p.sales) + '</td><td class="text-right">' + formatMoney(p.cost) + '</td><td class="text-right">' + formatMoney(p.grossProfit) + '</td><td class="text-right">' + (p.grossMargin || 0).toFixed(1) + '%</td></tr>';
+    }).join('') : '<tr><td colspan="5"><div class="empty-state"><p>暂无数据</p></div></td></tr>';
+  } catch(e) {}
+}
+init();
+</script>

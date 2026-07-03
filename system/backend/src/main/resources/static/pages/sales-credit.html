@@ -1,0 +1,90 @@
+<div class="content-area">
+<h1 class="page-title">📝 销售管理 / 赊销审批</h1>
+<div class="card">
+  <div class="card-header"><h3>赊销申请表单</h3></div>
+  <form onsubmit="submitCreditApp(event)">
+    <div class="form-row">
+      <div class="form-group"><label>客户</label><select id="creditCustomer" required></select></div>
+      <div class="form-group"><label>申请金额</label><input type="number" id="creditAmount" step="0.01" required></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>赊销期限(天)</label><input type="number" id="creditDays" value="30" required></div>
+      <div class="form-group"><label>用途说明</label><input type="text" id="creditPurpose" required></div>
+    </div>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">提交赊销申请</button></div>
+  </form>
+</div>
+<div class="card">
+  <div class="card-header"><h3>待审批申请</h3></div>
+  <div id="pendingList"></div>
+</div>
+<!-- Detail Modal -->
+<div class="modal-overlay" id="creditDetailModal">
+  <div class="modal">
+    <div class="modal-header"><h3>赊销审批详情</h3><button class="modal-close" onclick="document.getElementById('creditDetailModal').classList.remove('show')">×</button></div>
+    <div id="creditDetail"></div>
+    <div class="form-group mt-16"><label>审批意见</label><textarea id="approvalComment" rows="2" placeholder="请输入审批意见"></textarea></div>
+    <div class="form-actions">
+      <button class="btn btn-success" onclick="approveCredit()">✓ 批准</button>
+      <button class="btn btn-danger" onclick="rejectCredit()">✗ 驳回</button>
+      <button class="btn btn-outline" onclick="document.getElementById('creditDetailModal').classList.remove('show')">取消</button>
+    </div>
+  </div>
+</div>
+</div>
+<script>
+var currentCreditId = null;
+async function init() {
+  try {
+    var custs = await apiGet('/customers');
+    document.getElementById('creditCustomer').innerHTML = '<option value="">请选择客户</option>' + custs.map(function(c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join('');
+  } catch(e) {}
+  loadPendingList();
+}
+async function submitCreditApp(e) {
+  e.preventDefault();
+  var data = {
+    customerId: document.getElementById('creditCustomer').value,
+    amount: parseFloat(document.getElementById('creditAmount').value),
+    creditDays: parseInt(document.getElementById('creditDays').value),
+    purpose: document.getElementById('creditPurpose').value
+  };
+  try { await apiPost('/sales/credit/applications', data); showToast('赊销申请已提交', 'success'); loadPendingList(); } catch(err) {}
+}
+async function loadPendingList() {
+  try {
+    var data = await apiGet('/sales/credit/applications', { status: 'PENDING' });
+    document.getElementById('pendingList').innerHTML = (data && data.length) ? data.map(function(d) {
+      return '<div class="card" style="border-left:4px solid var(--warning)"><div class="flex-between"><div><strong>' + (d.customerName || '-') + '</strong> - 申请金额: <strong>' + formatMoney(d.amount) + '</strong> - 期限: ' + d.creditDays + '天</div><button class="btn btn-primary btn-sm" onclick="showCreditDetail(\'' + d.id + '\')">审批</button></div><p class="text-sm text-muted mt-8">申请人: ' + (d.applicantName || '-') + ' | 时间: ' + formatDateTime(d.createdAt) + ' | 用途: ' + (d.purpose || '-') + '</p></div>';
+    }).join('') : '<div class="empty-state"><p>暂无待审批申请</p></div>';
+  } catch(e) {}
+}
+async function showCreditDetail(id) {
+  currentCreditId = id;
+  try {
+    var d = await apiGet('/sales/credit/applications/' + id);
+    document.getElementById('creditDetail').innerHTML = '<table class="data-table"><tr><td>客户</td><td>' + (d.customerName || '-') + '</td></tr><tr><td>申请金额</td><td><strong>' + formatMoney(d.amount) + '</strong></td></tr><tr><td>赊销期限</td><td>' + d.creditDays + '天</td></tr><tr><td>用途</td><td>' + (d.purpose || '-') + '</td></tr><tr><td>信用评分</td><td>' + (d.creditScore || 100) + '</td></tr><tr><td>可用额度</td><td>' + formatMoney(d.availableCredit) + '</td></tr><tr><td>已用额度</td><td>' + formatMoney(d.creditUsed) + ' / ' + formatMoney(d.creditLimit) + '</td></tr><tr><td>逾期金额</td><td class="text-danger">' + formatMoney(d.overdueAmount) + '</td></tr></table>';
+    document.getElementById('creditDetailModal').classList.add('show');
+  } catch(err) {}
+}
+async function approveCredit() {
+  var comment = document.getElementById('approvalComment').value;
+  try {
+    await apiPut('/sales/credit/applications/' + currentCreditId + '/approve', { comment: comment });
+    showToast('赊销已批准', 'success');
+    document.getElementById('creditDetailModal').classList.remove('show');
+    loadPendingList();
+  } catch(err) {}
+}
+async function rejectCredit() {
+  var comment = document.getElementById('approvalComment').value;
+  if (!comment) { showToast('请输入驳回原因', 'warning'); return; }
+  try {
+    await apiPut('/sales/credit/applications/' + currentCreditId + '/reject', { comment: comment });
+    showToast('赊销已驳回', 'success');
+    document.getElementById('creditDetailModal').classList.remove('show');
+    loadPendingList();
+  } catch(err) {}
+}
+init();
+</script>

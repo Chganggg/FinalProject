@@ -1,0 +1,64 @@
+<div class="content-area">
+<h1 class="page-title">💰 销售管理 / 价格模拟器</h1>
+<div class="card">
+  <div class="card-header"><h3>价格模拟</h3></div>
+  <div class="form-row">
+    <div class="form-group"><label>产品</label><select id="simProduct" required onchange="simulatePrice()"></select></div>
+    <div class="form-group"><label>客户</label><select id="simCustomer" onchange="simulatePrice()"></select></div>
+    <div class="form-group"><label>数量</label><input type="number" id="simQty" value="1" onchange="simulatePrice()"></div>
+    <div class="form-group"><label>支付方式</label><select id="simPayment" onchange="simulatePrice()"><option value="CASH">现款</option><option value="CREDIT">赊销</option></select></div>
+  </div>
+  <button class="btn btn-primary mb-16" onclick="simulatePrice()">计算价格</button>
+  <div id="priceBreakdown" class="card" style="background:var(--accent);"></div>
+  <div id="conflictWarnings" class="mb-16"></div>
+  <button class="btn btn-success" onclick="saveSimulation()">保存模拟结果</button>
+</div>
+</div>
+<script>
+async function init() {
+  try {
+    var prods = await apiGet('/products');
+    document.getElementById('simProduct').innerHTML = '<option value="">请选择产品</option>' + prods.map(function(p) { return '<option value="' + p.id + '">' + p.name + '</option>'; }).join('');
+  } catch(e) {}
+  try {
+    var custs = await apiGet('/customers');
+    document.getElementById('simCustomer').innerHTML = '<option value="">请选择客户</option>' + custs.map(function(c) { return '<option value="' + c.id + '">' + c.name + '</option>'; }).join('');
+  } catch(e) {}
+}
+async function simulatePrice() {
+  var productId = document.getElementById('simProduct').value;
+  var customerId = document.getElementById('simCustomer').value;
+  var qty = parseFloat(document.getElementById('simQty').value) || 1;
+  var payment = document.getElementById('simPayment').value;
+  if (!productId) return;
+  try {
+    var result = await apiPost('/sales/price-simulate', { productId: productId, customerId: customerId || null, quantity: qty, paymentMethod: payment });
+    var html = '<h4 style="margin-bottom:8px;color:var(--primary)">价格明细</h4><table class="data-table"><thead><tr><th>项目</th><th>金额</th></tr></thead><tbody>';
+    html += '<tr><td>基础价格</td><td class="text-right">' + formatMoney(result.basePrice) + '</td></tr>';
+    if (result.customerDiscount) html += '<tr><td>客户折扣</td><td class="text-right text-success">-' + formatMoney(result.customerDiscount) + '</td></tr>';
+    if (result.quantityDiscount) html += '<tr><td>数量折扣</td><td class="text-right text-success">-' + formatMoney(result.quantityDiscount) + '</td></tr>';
+    if (result.paymentDiscount) html += '<tr><td>付款折扣</td><td class="text-right text-success">-' + formatMoney(result.paymentDiscount) + '</td></tr>';
+    if (result.promotionDiscount) html += '<tr><td>促销折扣</td><td class="text-right text-success">-' + formatMoney(result.promotionDiscount) + '</td></tr>';
+    html += '<tr style="font-weight:700;font-size:15px;border-top:2px solid var(--primary)"><td>最终价格</td><td class="text-right" style="color:var(--danger);font-size:16px;">' + formatMoney(result.finalPrice) + '</td></tr>';
+    html += '</tbody></table>';
+    document.getElementById('priceBreakdown').innerHTML = html;
+    if (result.conflicts && result.conflicts.length) {
+      document.getElementById('conflictWarnings').innerHTML = result.conflicts.map(function(c) { return '<div class="alert alert-warning">⚠ ' + c + '</div>'; }).join('');
+    } else {
+      document.getElementById('conflictWarnings').innerHTML = '';
+    }
+  } catch(e) {}
+}
+async function saveSimulation() {
+  try {
+    await apiPost('/sales/price-simulations', {
+      productId: document.getElementById('simProduct').value,
+      customerId: document.getElementById('simCustomer').value || null,
+      quantity: parseFloat(document.getElementById('simQty').value) || 1,
+      paymentMethod: document.getElementById('simPayment').value
+    });
+    showToast('模拟结果已保存', 'success');
+  } catch(err) {}
+}
+init();
+</script>

@@ -1,0 +1,62 @@
+<div class="content-area">
+<h1 class="page-title">📜 审计日志</h1>
+<div class="card">
+  <div class="card-header"><h3>筛选条件</h3></div>
+  <div class="form-row">
+    <div class="form-group"><label>用户名</label><input type="text" id="auditUser" placeholder="按用户名筛选"></div>
+    <div class="form-group"><label>开始日期</label><input type="date" id="auditStart"></div>
+    <div class="form-group"><label>结束日期</label><input type="date" id="auditEnd"></div>
+    <div class="form-group"><label>业务类型</label><select id="auditBizType"><option value="">全部</option><option value="INBOUND">入库</option><option value="OUTBOUND">出库</option><option value="SALE">销售</option><option value="PURCHASE">采购</option><option value="FINANCE">财务</option><option value="APPROVAL">审批</option><option value="SYSTEM">系统</option></select></div>
+  </div>
+  <div class="form-actions">
+    <button class="btn btn-primary" onclick="searchAudit()">查询</button>
+    <button class="btn btn-success" onclick="exportAudit()">📑 导出</button>
+  </div>
+</div>
+<div class="card">
+  <div class="card-header"><h3>审计日志列表</h3></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>时间</th><th>用户</th><th>业务类型</th><th>操作</th><th>详情</th><th>IP地址</th></tr></thead>
+      <tbody id="auditList"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+async function searchAudit() {
+  var params = {};
+  var user = document.getElementById('auditUser').value.trim();
+  if (user) params.username = user;
+  var start = document.getElementById('auditStart').value;
+  if (start) params.startDate = start;
+  var end = document.getElementById('auditEnd').value;
+  if (end) params.endDate = end;
+  var biz = document.getElementById('auditBizType').value;
+  if (biz) params.businessType = biz;
+  params.limit = 100;
+  try {
+    var data = await apiGet('/audit/logs', params);
+    var bizMap = { INBOUND: '入库', OUTBOUND: '出库', SALE: '销售', PURCHASE: '采购', FINANCE: '财务', APPROVAL: '审批', SYSTEM: '系统' };
+    document.getElementById('auditList').innerHTML = (data && data.length) ? data.map(function(l) {
+      return '<tr><td>' + formatDateTime(l.createdAt) + '</td><td>' + l.username + '</td><td><span class="badge badge-info">' + (bizMap[l.businessType] || l.businessType) + '</span></td><td>' + l.action + '</td><td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + (l.detail || l.description || '-') + '</td><td>' + (l.ipAddress || '-') + '</td></tr>';
+    }).join('') : '<tr><td colspan="6"><div class="empty-state"><p>暂无审计日志</p></div></td></tr>';
+  } catch(e) {}
+}
+async function exportAudit() {
+  try {
+    var params = {};
+    var user = document.getElementById('auditUser').value.trim();
+    if (user) params.username = user;
+    var start = document.getElementById('auditStart').value;
+    if (start) params.startDate = start;
+    var end = document.getElementById('auditEnd').value;
+    if (end) params.endDate = end;
+    var biz = document.getElementById('auditBizType').value;
+    if (biz) params.businessType = biz;
+    var blob = await apiGet('/audit/logs/export', params);
+    showToast('导出成功', 'success');
+  } catch(e) { showToast('导出失败', 'error'); }
+}
+searchAudit();
+</script>
