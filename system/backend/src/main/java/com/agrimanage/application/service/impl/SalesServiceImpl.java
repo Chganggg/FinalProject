@@ -37,6 +37,7 @@ import com.agrimanage.interfaces.service.SalesService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -280,7 +281,7 @@ public class SalesServiceImpl implements SalesService {
 
             List<InventoryBatchEntity> batches = inventoryBatchRepository
                     .findByProductIdAndStatusOrderByProductionDateAscCreatedAtAscBatchNoAsc(
-                            itemReq.getProductId(), "AVAILABLE");
+                            itemReq.getProductId(), "NORMAL");
 
             BigDecimal remaining = itemReq.getQuantity();
             for (InventoryBatchEntity batch : batches) {
@@ -331,7 +332,8 @@ public class SalesServiceImpl implements SalesService {
         }
         order.setPaymentMethod(req.getPaymentMethod());
         order.setIsCredit(isCredit);
-        order.setStatus("PENDING");
+        boolean smallAutoApprovedCredit = isCredit && totalAmount.compareTo(new BigDecimal("2000")) <= 0;
+        order.setStatus(smallAutoApprovedCredit ? "CONFIRMED" : "PENDING");
         order.setCreatedAt(now);
         order.setUpdatedAt(now);
 
@@ -550,7 +552,7 @@ public class SalesServiceImpl implements SalesService {
             // Find available batches using FIFO
             List<InventoryBatchEntity> batches = inventoryBatchRepository
                     .findByProductIdAndStatusOrderByProductionDateAscCreatedAtAscBatchNoAsc(
-                            item.getProductId(), "AVAILABLE");
+                            item.getProductId(), "NORMAL");
 
             BigDecimal remaining = item.getQuantity();
             for (InventoryBatchEntity batch : batches) {
@@ -641,6 +643,19 @@ public class SalesServiceImpl implements SalesService {
         resp.setPhone(customer.getPhone());
         resp.setAddress(customer.getAddress());
         resp.setCustomerType(customer.getCustomerType());
+        CustomerCreditProfileEntity creditProfile = creditProfileRepository.findByCustomerId(customer.getId()).orElse(null);
+        if (creditProfile != null) {
+            CreditProfileResponse credit = new CreditProfileResponse();
+            credit.setCustomerId(creditProfile.getCustomerId());
+            credit.setCustomerName(customer.getName());
+            credit.setCreditLimit(creditProfile.getCreditLimit());
+            credit.setAvailableCredit(creditProfile.getAvailableCredit());
+            credit.setUsedCredit(creditProfile.getUsedCredit());
+            credit.setCreditDays(creditProfile.getCreditDays());
+            credit.setStatus(creditProfile.getStatus());
+            credit.setWarningThreshold(creditProfile.getWarningThreshold());
+            resp.setCredit(credit);
+        }
         return resp;
     }
 
@@ -732,6 +747,7 @@ public class SalesServiceImpl implements SalesService {
     }
 
     private String getCurrentUsername() {
-        return SecurityContextHolder.getContext().getAuthentication().getName();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication == null ? "system" : authentication.getName();
     }
 }

@@ -21,8 +21,8 @@ public class SubsidyController implements SubsidyApi {
     }
 
     @Override
-    public ApiResult<SubsidyResponse> create(Object request) {
-        return ApiResult.ok(subsidyService.create((SubsidyRequest) request));
+    public ApiResult<SubsidyResponse> create(SubsidyRequest request) {
+        return ApiResult.ok(subsidyService.create(request));
     }
 
     @Override
@@ -31,8 +31,8 @@ public class SubsidyController implements SubsidyApi {
     }
 
     @Override
-    public ApiResult<Void> batchPay(Object request) {
-        subsidyService.batchPay((BatchSubsidyRequest) request);
+    public ApiResult<Void> batchPay(BatchSubsidyRequest request) {
+        subsidyService.batchPay(request);
         return ApiResult.ok(null);
     }
 

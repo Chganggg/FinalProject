@@ -49,7 +49,7 @@ async function init() {
 async function createCheckTask(e) {
   e.preventDefault();
   try {
-    await apiPost('/inventory/check/tasks', { warehouseId: document.getElementById('checkWarehouse').value, checkType: document.getElementById('checkType').value, remark: document.getElementById('checkRemark').value });
+    await apiPost('/stock-checks', { warehouseId: document.getElementById('checkWarehouse').value, checkType: document.getElementById('checkType').value, remark: document.getElementById('checkRemark').value });
     showToast('盘点任务创建成功', 'success'); loadTaskList();
   } catch(err) {}
 }
@@ -70,7 +70,15 @@ async function submitCheckResult(e) {
   e.preventDefault();
   if (!resultItems.length) { showToast('请添加盘点行', 'warning'); return; }
   try {
-    await apiPost('/inventory/check/tasks/' + currentTaskId + '/results', { items: resultItems });
+    var payload = resultItems.map(function(item) {
+      return {
+        productId: item.productId || null,
+        batchId: parseInt(item.batchNo, 10) || null,
+        actualQuantity: item.actualQty || 0,
+        differenceReason: item.reason || ''
+      };
+    });
+    await apiPost('/stock-checks/' + currentTaskId + '/results', payload);
     showToast('盘点结果提交成功', 'success');
     document.getElementById('resultModal').classList.remove('show');
     resultItems = []; loadTaskList();
@@ -78,11 +86,11 @@ async function submitCheckResult(e) {
 }
 async function approveCheck() {
   if (!confirm('确认审批完成此盘点任务？')) return;
-  try { await apiPut('/inventory/check/tasks/' + currentTaskId + '/approve'); showToast('盘点任务审批完成', 'success'); document.getElementById('resultModal').classList.remove('show'); loadTaskList(); } catch(err) {}
+  try { await apiPost('/stock-checks/' + currentTaskId + '/complete'); showToast('盘点任务已完成', 'success'); document.getElementById('resultModal').classList.remove('show'); loadTaskList(); } catch(err) {}
 }
 async function loadTaskList() {
   try {
-    var data = await apiGet('/inventory/check/tasks', { limit: 30 });
+    var data = await apiGet('/stock-checks', { limit: 30 });
     document.getElementById('taskList').innerHTML = (data && data.length) ? data.map(function(d) {
       var statusMap = { PENDING: '<span class="badge badge-warning">待盘点</span>', IN_PROGRESS: '<span class="badge badge-info">盘点中</span>', COMPLETED: '<span class="badge badge-success">已完成</span>', APPROVED: '<span class="badge badge-info">已审批</span>' };
       var typeMap = { FULL: '全面盘点', PARTIAL: '部分盘点', RANDOM: '随机抽盘' };

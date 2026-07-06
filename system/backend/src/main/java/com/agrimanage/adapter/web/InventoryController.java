@@ -38,8 +38,8 @@ public class InventoryController implements InventoryApi {
     }
 
     @Override
-    public ApiResult<InboundResponse> createInbound(Object request) {
-        return ApiResult.ok(inventoryService.createInbound((InboundRequest) request));
+    public ApiResult<InboundResponse> createInbound(InboundRequest request) {
+        return ApiResult.ok(inventoryService.createInbound(request));
     }
 
     @Override
@@ -53,8 +53,8 @@ public class InventoryController implements InventoryApi {
     }
 
     @Override
-    public ApiResult<Void> qualityCheckInbound(Long id, Object request) {
-        inventoryService.qualityCheck(id, (QualityCheckRequest) request);
+    public ApiResult<Void> qualityCheckInbound(Long id, QualityCheckRequest request) {
+        inventoryService.qualityCheck(id, request);
         return ApiResult.ok(null);
     }
 
@@ -65,18 +65,18 @@ public class InventoryController implements InventoryApi {
     }
 
     @Override
-    public ApiResult<OutboundRecommendResponse> recommendOutbound(Object request) {
-        return ApiResult.ok(inventoryService.recommendOutbound((OutboundRecommendRequest) request));
+    public ApiResult<OutboundRecommendResponse> recommendOutbound(OutboundRecommendRequest request) {
+        return ApiResult.ok(inventoryService.recommendOutbound(request));
     }
 
     @Override
-    public ApiResult<OutboundResponse> executeOutbound(Object request) {
-        return ApiResult.ok(inventoryService.executeOutbound((OutboundExecuteRequest) request));
+    public ApiResult<OutboundResponse> executeOutbound(OutboundExecuteRequest request) {
+        return ApiResult.ok(inventoryService.executeOutbound(request));
     }
 
     @Override
-    public ApiResult<Void> fifoOverrideRequest(Object request) {
-        inventoryService.fifoOverrideRequest((FifoOverrideRequest) request);
+    public ApiResult<Void> fifoOverrideRequest(FifoOverrideRequest request) {
+        inventoryService.fifoOverrideRequest(request);
         return ApiResult.ok(null);
     }
 
@@ -102,8 +102,8 @@ public class InventoryController implements InventoryApi {
     }
 
     @Override
-    public ApiResult<Void> unlockRequest(Long id, Object request) {
-        inventoryService.unlockRequest(id, (UnlockRequest) request);
+    public ApiResult<Void> unlockRequest(Long id, UnlockRequest request) {
+        inventoryService.unlockRequest(id, request);
         return ApiResult.ok(null);
     }
 
@@ -119,8 +119,8 @@ public class InventoryController implements InventoryApi {
     }
 
     @Override
-    public ApiResult<Void> expiryAction(Long batchId, Object request) {
-        expiryService.takeAction(batchId, (ExpiryActionRequest) request);
+    public ApiResult<Void> expiryAction(Long batchId, ExpiryActionRequest request) {
+        expiryService.takeAction(batchId, request);
         return ApiResult.ok(null);
     }
 

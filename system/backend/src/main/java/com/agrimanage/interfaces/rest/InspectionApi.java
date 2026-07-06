@@ -1,6 +1,8 @@
 package com.agrimanage.interfaces.rest;
 
 import com.agrimanage.interfaces.dto.ApiResult;
+import com.agrimanage.interfaces.dto.InspectionDecisionRequest;
+import com.agrimanage.interfaces.dto.InspectionRequest;
 import com.agrimanage.interfaces.dto.InspectionResponse;
 import com.agrimanage.interfaces.dto.PageResponse;
 import jakarta.validation.Valid;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 public interface InspectionApi {
 
     @PostMapping
-    ApiResult<InspectionResponse> create(@Valid @RequestBody Object request);
+    ApiResult<InspectionResponse> create(@Valid @RequestBody InspectionRequest request);
 
     @GetMapping
     ApiResult<PageResponse<InspectionResponse>> list(
@@ -27,8 +29,8 @@ public interface InspectionApi {
     ApiResult<Void> pass(@PathVariable @NotNull Long id);
 
     @PostMapping("/{id}/reject")
-    ApiResult<Void> reject(@PathVariable @NotNull Long id, @Valid @RequestBody(required = false) Object request);
+    ApiResult<Void> reject(@PathVariable @NotNull Long id, @Valid @RequestBody(required = false) InspectionDecisionRequest request);
 
     @PostMapping("/{id}/concession-accept")
-    ApiResult<Void> concessionAccept(@PathVariable @NotNull Long id, @Valid @RequestBody Object request);
+    ApiResult<Void> concessionAccept(@PathVariable @NotNull Long id, @Valid @RequestBody InspectionDecisionRequest request);
 }

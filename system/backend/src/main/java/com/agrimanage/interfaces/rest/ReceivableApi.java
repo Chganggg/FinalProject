@@ -1,11 +1,13 @@
 package com.agrimanage.interfaces.rest;
 
 import com.agrimanage.interfaces.dto.ApiResult;
+import com.agrimanage.interfaces.dto.FreezeCreditRequest;
 import com.agrimanage.interfaces.dto.ReceivableAgingResponse;
 import com.agrimanage.interfaces.dto.ReceivableResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,8 +24,8 @@ public interface ReceivableApi {
     ApiResult<List<ReceivableResponse>> listByCustomer(@PathVariable @NotNull Long customerId);
 
     @PostMapping("/receivables/freeze-credit")
-    ApiResult<Void> freezeCredit(@Valid @RequestBody Object request);
+    ApiResult<Void> freezeCredit(@Valid @RequestBody FreezeCreditRequest request);
 
     @PostMapping("/receivables/collection-task")
-    ApiResult<Void> collectionTask(@Valid @RequestBody Object request);
+    ApiResult<Void> collectionTask(@RequestBody(required = false) Map<String, Object> request);
 }

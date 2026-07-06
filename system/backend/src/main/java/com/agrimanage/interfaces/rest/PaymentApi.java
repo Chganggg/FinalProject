@@ -2,6 +2,7 @@ package com.agrimanage.interfaces.rest;
 
 import com.agrimanage.interfaces.dto.ApiResult;
 import com.agrimanage.interfaces.dto.PageResponse;
+import com.agrimanage.interfaces.dto.PaymentRequest;
 import com.agrimanage.interfaces.dto.PaymentResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -16,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 public interface PaymentApi {
 
     @PostMapping
-    ApiResult<PaymentResponse> create(@Valid @RequestBody Object request);
+    ApiResult<PaymentResponse> create(@Valid @RequestBody PaymentRequest request);
 
     @GetMapping
     ApiResult<PageResponse<PaymentResponse>> list(

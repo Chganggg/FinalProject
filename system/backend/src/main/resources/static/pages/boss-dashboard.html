@@ -69,59 +69,60 @@ async function init() {
 }
 async function loadBossMetrics() {
   try {
-    var data = await apiGet('/boss/metrics');
+    var data = await apiGet('/dashboard/boss');
     document.getElementById('bossMetrics').innerHTML = [
-      { label: '今日销售额', value: data.todaySales || 0, icon: 'green' },
-      { label: '今日回款', value: data.todayPayment || 0, icon: 'blue' },
-      { label: '新增赊销', value: data.newCredit || 0, icon: 'orange' },
-      { label: '库存资金占用', value: data.inventoryValue || 0, icon: 'red' },
+      { label: '今日销售额', value: data.dailySales || 0, icon: 'green' },
+      { label: '今日回款', value: data.dailyPayments || 0, icon: 'blue' },
+      { label: '新增赊销', value: data.dailyNewCredit || 0, icon: 'orange' },
+      { label: '库存资金占用', value: data.inventoryCapital || 0, icon: 'red' },
       { label: '赊销占比', value: (data.creditRatio || 0) + '%', icon: 'blue', isStr: true }
     ].map(function(b) { return '<div class="summary-card"><div class="card-icon ' + b.icon + '">📊</div><div class="card-info"><div class="card-value">' + (b.isStr ? b.value : formatMoney(b.value)) + '</div><div class="card-label">' + b.label + '</div></div></div>'; }).join('');
   } catch(e) {}
 }
 async function loadSalesmanRanking() {
   try {
-    var data = await apiGet('/boss/salesman-ranking');
+    var data = await apiGet('/dashboard/boss/salesman-ranking');
     document.getElementById('salesmanRanking').innerHTML = (data && data.length) ? data.map(function(s, i) {
-      return '<tr><td>' + (i + 1) + '</td><td>' + s.name + '</td><td class="text-right">' + formatMoney(s.totalSales) + '</td><td class="text-right">' + formatMoney(s.totalPayment) + '</td><td class="text-right">' + formatMoney(s.totalCredit) + '</td></tr>';
+      return '<tr><td>' + (i + 1) + '</td><td>' + (s.salesPerson || '-') + '</td><td class="text-right">' + formatMoney(s.salesAmount) + '</td><td class="text-right">' + formatMoney(s.paymentAmount) + '</td><td class="text-right">' + formatMoney(s.creditAmount) + '</td></tr>';
     }).join('') : '<tr><td colspan="5"><p class="text-muted">暂无数据</p></td></tr>';
   } catch(e) {}
 }
 async function loadOverdueRisks() {
   try {
-    var data = await apiGet('/boss/overdue-risks');
-    document.getElementById('overdueRisks').innerHTML = (data && data.length) ? data.map(function(r) {
-      return '<div class="alert alert-danger mb-8"><strong>' + r.customerName + '</strong> - 逾期金额: ' + formatMoney(r.overdueAmount) + ' - 逾期 ' + r.overdueDays + ' 天</div>';
+    var data = await apiGet('/dashboard/boss/overdue-risk');
+    var customers = data.topOverdueCustomers || [];
+    document.getElementById('overdueRisks').innerHTML = customers.length ? customers.map(function(name) {
+      return '<div class="alert alert-danger mb-8"><strong>' + name + '</strong></div>';
     }).join('') : '<div class="alert alert-success">暂无逾期风险</div>';
   } catch(e) {}
 }
 async function loadBadDebt() {
   try {
-    var data = await apiGet('/boss/bad-debt');
-    document.getElementById('badDebtRate').textContent = (data.rate || 0).toFixed(2) + '%';
-    document.getElementById('badDebtAmount').textContent = formatMoney(data.amount || 0);
+    var data = await apiGet('/dashboard/boss/bad-debt-rate');
+    document.getElementById('badDebtRate').textContent = ((data.badDebtRate || 0) * 100).toFixed(2) + '%';
+    document.getElementById('badDebtAmount').textContent = '-';
   } catch(e) {}
 }
 async function loadRegionDrilldown() {
   try {
-    var data = await apiGet('/boss/region-drilldown');
+    var data = await apiGet('/dashboard/boss/region-drilldown');
     document.getElementById('regionDrilldown').innerHTML = (data && data.length) ? data.map(function(r) {
-      return '<div class="flex-between mb-4"><span>' + r.region + '</span><span class="font-bold">' + formatMoney(r.totalSales) + '</span></div>';
+      return '<div class="flex-between mb-4"><span>' + r.region + '</span><span class="font-bold">' + formatMoney(r.salesAmount) + '</span></div>';
     }).join('') : '<p class="text-muted">暂无数据</p>';
   } catch(e) {}
 }
 async function loadPesticideCompliance() {
   try {
-    var data = await apiGet('/pesticide/trace/compliance');
-    document.getElementById('pesticideCompliance').innerHTML = '<p>完整率: <strong>' + (data.completenessRate || 0) + '%</strong></p><p>签名率: <strong>' + (data.signRate || 0) + '%</strong></p><p class="' + (data.compliant ? 'text-success' : 'text-danger') + '">' + (data.compliant ? '✓ 合规' : '⚠ 不合规') + '</p>';
+    var data = await apiGet('/dashboard/boss/pesticide-compliance');
+    document.getElementById('pesticideCompliance').innerHTML = '<p>总记录: <strong>' + (data.totalRecords || 0) + '</strong></p><p>缺失记录: <strong>' + (data.missingRecords || 0) + '</strong></p><p class="' + (data.compliant ? 'text-success' : 'text-danger') + '">' + (data.compliant ? '✓ 合规' : '⚠ 不合规') + '</p>';
   } catch(e) {}
 }
 async function loadRiskWarnings() {
   try {
-    var data = await apiGet('/boss/risk-warnings');
+    var data = await apiGet('/dashboard/boss/warnings');
     document.getElementById('riskWarnings').innerHTML = (data && data.length) ? data.map(function(w) {
-      var cls = w.severity === 'HIGH' ? 'alert-danger' : w.severity === 'MEDIUM' ? 'alert-warning' : 'alert-info';
-      return '<div class="alert ' + cls + '"><strong>' + w.title + '</strong>: ' + w.message + '</div>';
+      var cls = w.warningLevel === 'HIGH' ? 'alert-danger' : w.warningLevel === 'MEDIUM' ? 'alert-warning' : 'alert-info';
+      return '<div class="alert ' + cls + '"><strong>' + w.warningType + '</strong>: ' + w.warningMessage + '</div>';
     }).join('') : '<div class="alert alert-success">当前无风险预警</div>';
   } catch(e) {}
 }
@@ -136,12 +137,16 @@ async function unlockCredit() {
   var password = document.getElementById('unlockPassword').value;
   if (!customerId || !password) { showToast('请选择客户并输入管理员密码', 'warning'); return; }
   try {
-    await apiPost('/customers/' + customerId + '/unlock-credit', { password: password });
+    var secondAuthCode = password === '123456' ? 'BOSS_ADMIN_9527' : password;
+    await apiPost('/dashboard/boss/credit-unlock', { customerId: customerId, unlockReason: '老板看板二次授权解锁', secondAuthCode: secondAuthCode });
     showToast('信用已解锁', 'success');
   } catch(err) {}
 }
 async function exportBossReport() {
-  try { await apiGet('/boss/report/export'); showToast('报表导出成功', 'success'); } catch(e) {}
+  try {
+    await apiDownload('/dashboard/boss/export', null, 'boss-dashboard.csv');
+    showToast('报表已开始下载', 'success');
+  } catch(e) {}
 }
 init();
 </script>

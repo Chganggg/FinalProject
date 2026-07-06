@@ -45,32 +45,32 @@ async function submitCreditApp(e) {
   e.preventDefault();
   var data = {
     customerId: document.getElementById('creditCustomer').value,
-    amount: parseFloat(document.getElementById('creditAmount').value),
+    creditAmount: parseFloat(document.getElementById('creditAmount').value),
     creditDays: parseInt(document.getElementById('creditDays').value),
     purpose: document.getElementById('creditPurpose').value
   };
-  try { await apiPost('/sales/credit/applications', data); showToast('赊销申请已提交', 'success'); loadPendingList(); } catch(err) {}
+  try { await apiPost('/sales/credit-applications', data); showToast('赊销申请已提交', 'success'); loadPendingList(); } catch(err) {}
 }
 async function loadPendingList() {
   try {
-    var data = await apiGet('/sales/credit/applications', { status: 'PENDING' });
+    var data = await apiGet('/sales/credit-applications', { status: 'PENDING' });
     document.getElementById('pendingList').innerHTML = (data && data.length) ? data.map(function(d) {
-      return '<div class="card" style="border-left:4px solid var(--warning)"><div class="flex-between"><div><strong>' + (d.customerName || '-') + '</strong> - 申请金额: <strong>' + formatMoney(d.amount) + '</strong> - 期限: ' + d.creditDays + '天</div><button class="btn btn-primary btn-sm" onclick="showCreditDetail(\'' + d.id + '\')">审批</button></div><p class="text-sm text-muted mt-8">申请人: ' + (d.applicantName || '-') + ' | 时间: ' + formatDateTime(d.createdAt) + ' | 用途: ' + (d.purpose || '-') + '</p></div>';
+      return '<div class="card" style="border-left:4px solid var(--warning)"><div class="flex-between"><div><strong>' + (d.customerName || '-') + '</strong> - 申请金额: <strong>' + formatMoney(d.creditAmount) + '</strong> - 期限: ' + d.creditDays + '天</div><button class="btn btn-primary btn-sm" onclick="showCreditDetail(\'' + d.id + '\')">审批</button></div><p class="text-sm text-muted mt-8">申请时间: ' + formatDateTime(d.createdAt) + ' | 审批等级: ' + (d.approvalLevel || 0) + '</p></div>';
     }).join('') : '<div class="empty-state"><p>暂无待审批申请</p></div>';
   } catch(e) {}
 }
 async function showCreditDetail(id) {
   currentCreditId = id;
   try {
-    var d = await apiGet('/sales/credit/applications/' + id);
-    document.getElementById('creditDetail').innerHTML = '<table class="data-table"><tr><td>客户</td><td>' + (d.customerName || '-') + '</td></tr><tr><td>申请金额</td><td><strong>' + formatMoney(d.amount) + '</strong></td></tr><tr><td>赊销期限</td><td>' + d.creditDays + '天</td></tr><tr><td>用途</td><td>' + (d.purpose || '-') + '</td></tr><tr><td>信用评分</td><td>' + (d.creditScore || 100) + '</td></tr><tr><td>可用额度</td><td>' + formatMoney(d.availableCredit) + '</td></tr><tr><td>已用额度</td><td>' + formatMoney(d.creditUsed) + ' / ' + formatMoney(d.creditLimit) + '</td></tr><tr><td>逾期金额</td><td class="text-danger">' + formatMoney(d.overdueAmount) + '</td></tr></table>';
+    var d = await apiGet('/sales/credit-applications/' + id);
+    document.getElementById('creditDetail').innerHTML = '<table class="data-table"><tr><td>客户</td><td>' + (d.customerName || '-') + '</td></tr><tr><td>申请金额</td><td><strong>' + formatMoney(d.creditAmount) + '</strong></td></tr><tr><td>赊销期限</td><td>' + d.creditDays + '天</td></tr><tr><td>审批等级</td><td>' + (d.approvalLevel || 0) + '</td></tr><tr><td>状态</td><td>' + (d.status || '-') + '</td></tr></table>';
     document.getElementById('creditDetailModal').classList.add('show');
   } catch(err) {}
 }
 async function approveCredit() {
   var comment = document.getElementById('approvalComment').value;
   try {
-    await apiPut('/sales/credit/applications/' + currentCreditId + '/approve', { comment: comment });
+    await apiPost('/sales/credit-applications/' + currentCreditId + '/approve', { comment: comment });
     showToast('赊销已批准', 'success');
     document.getElementById('creditDetailModal').classList.remove('show');
     loadPendingList();
@@ -80,7 +80,7 @@ async function rejectCredit() {
   var comment = document.getElementById('approvalComment').value;
   if (!comment) { showToast('请输入驳回原因', 'warning'); return; }
   try {
-    await apiPut('/sales/credit/applications/' + currentCreditId + '/reject', { comment: comment });
+    await apiPost('/sales/credit-applications/' + currentCreditId + '/reject', { comment: comment });
     showToast('赊销已驳回', 'success');
     document.getElementById('creditDetailModal').classList.remove('show');
     loadPendingList();

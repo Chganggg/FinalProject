@@ -6,6 +6,7 @@ import com.agrimanage.interfaces.dto.ToxicityValidationResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -19,5 +20,5 @@ public interface LocationApi {
     ApiResult<List<LocationResponse>> listAvailable(@PathVariable @NotNull Long productId);
 
     @PostMapping("/validate-toxicity")
-    ApiResult<ToxicityValidationResponse> validateToxicity(@Valid @RequestBody Object request);
+    ApiResult<ToxicityValidationResponse> validateToxicity(@Valid @RequestBody Map<String, Object> request);
 }

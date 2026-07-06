@@ -1,6 +1,7 @@
 package com.agrimanage.interfaces.rest;
 
 import com.agrimanage.interfaces.dto.ApiResult;
+import com.agrimanage.interfaces.dto.CostAdjustmentRequest;
 import com.agrimanage.interfaces.dto.CostAdjustmentResponse;
 import com.agrimanage.interfaces.dto.CostDifferenceResponse;
 import jakarta.validation.Valid;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public interface CostApi {
 
     @PostMapping("/adjust")
-    ApiResult<CostAdjustmentResponse> adjust(@Valid @RequestBody Object request);
+    ApiResult<CostAdjustmentResponse> adjust(@Valid @RequestBody CostAdjustmentRequest request);
 
     @GetMapping("/differences")
     ApiResult<List<CostDifferenceResponse>> listDifferences();

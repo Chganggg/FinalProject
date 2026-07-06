@@ -13,9 +13,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 @SpringBootTest
-@ActiveProfiles("dev")
+@ActiveProfiles("h2")
 public abstract class BaseServiceTest {
 
     @Autowired
@@ -76,9 +77,11 @@ public abstract class BaseServiceTest {
 
     @BeforeEach
     void baseSetUp() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+
         // Create test user
         testUser = new UserEntity();
-        testUser.setUsername("testuser");
+        testUser.setUsername("testuser-" + suffix);
         testUser.setPassword(passwordEncoder.encode("password"));
         testUser.setRealName("测试用户");
         testUser.setDepartment("测试部");
@@ -89,7 +92,7 @@ public abstract class BaseServiceTest {
         // Create test product
         testProduct = new ProductEntity();
         testProduct.setName("复合肥-测试");
-        testProduct.setCode("TEST-NPK-001");
+        testProduct.setCode("TEST-NPK-" + suffix);
         testProduct.setCategory("FERTILIZER");
         testProduct.setSpecification("50kg/袋");
         testProduct.setUnit("袋");
@@ -105,7 +108,7 @@ public abstract class BaseServiceTest {
         testCustomer = new CustomerEntity();
         testCustomer.setName("测试客户");
         testCustomer.setContactPerson("张三");
-        testCustomer.setPhone("13900000001");
+        testCustomer.setPhone("139" + suffix.replaceAll("[^0-9]", "0").substring(0, 8));
         testCustomer.setAddress("测试地址");
         testCustomer.setCustomerType("INDIVIDUAL");
         testCustomer.setCreatedAt(LocalDateTime.now());
@@ -127,7 +130,7 @@ public abstract class BaseServiceTest {
         testSupplier = new SupplierEntity();
         testSupplier.setName("测试供应商");
         testSupplier.setContactPerson("李四");
-        testSupplier.setPhone("13900000002");
+        testSupplier.setPhone("138" + suffix.replaceAll("[^0-9]", "1").substring(0, 8));
         testSupplier.setIsActive(true);
         testSupplier.setCreatedAt(LocalDateTime.now());
         testSupplier = supplierRepository.save(testSupplier);
@@ -135,7 +138,7 @@ public abstract class BaseServiceTest {
         // Create test warehouse
         testWarehouse = new WarehouseEntity();
         testWarehouse.setName("主仓库");
-        testWarehouse.setCode("WH-001");
+        testWarehouse.setCode("WH-" + suffix);
         testWarehouse.setAddress("测试仓库地址");
         testWarehouse = warehouseRepository.save(testWarehouse);
 
@@ -153,7 +156,7 @@ public abstract class BaseServiceTest {
     }
 
     protected String generateTestToken() {
-        return jwtTokenProvider.generateToken("testuser", List.of("ROLE_ADMIN"));
+        return jwtTokenProvider.generateToken(testUser.getUsername(), List.of("ROLE_ADMIN"));
     }
 
     protected InventoryBatchEntity createTestBatch(String batchNo, BigDecimal quantity, LocalDate expiryDate) {

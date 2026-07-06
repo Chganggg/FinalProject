@@ -6,6 +6,7 @@ import com.agrimanage.infrastructure.persistence.entity.CustomerCreditProfileEnt
 import com.agrimanage.infrastructure.persistence.entity.CustomerReceivableEntity;
 import com.agrimanage.infrastructure.persistence.entity.NotificationEntity;
 import com.agrimanage.infrastructure.persistence.repository.AccountsReceivableRepository;
+import com.agrimanage.infrastructure.persistence.repository.CustomerRepository;
 import com.agrimanage.infrastructure.persistence.repository.CustomerCreditProfileRepository;
 import com.agrimanage.infrastructure.persistence.repository.CustomerReceivableRepository;
 import com.agrimanage.infrastructure.persistence.repository.NotificationRepository;
@@ -41,6 +42,7 @@ public class ReceivableServiceImpl implements ReceivableService {
 
     private final AccountsReceivableRepository accountsReceivableRepository;
     private final CustomerReceivableRepository customerReceivableRepository;
+    private final CustomerRepository customerRepository;
     private final CustomerCreditProfileRepository customerCreditProfileRepository;
     private final NotificationRepository notificationRepository;
 
@@ -82,6 +84,15 @@ public class ReceivableServiceImpl implements ReceivableService {
 
     @Override
     @Transactional(readOnly = true)
+    public List<ReceivableResponse> listAll() {
+        List<ReceivableResponse> responses = new ArrayList<>();
+        accountsReceivableRepository.findAll().forEach(ar -> responses.add(toResponse(ar)));
+        customerReceivableRepository.findAll().forEach(cr -> responses.add(toResponse(cr)));
+        return responses;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<ReceivableResponse> getByCustomer(Long customerId) {
         List<AccountsReceivableEntity> arList = accountsReceivableRepository.findByCustomerId(customerId);
         List<CustomerReceivableEntity> crList = customerReceivableRepository.findByCustomerId(customerId);
@@ -89,35 +100,54 @@ public class ReceivableServiceImpl implements ReceivableService {
         List<ReceivableResponse> responses = new ArrayList<>();
 
         for (AccountsReceivableEntity ar : arList) {
-            ReceivableResponse resp = new ReceivableResponse();
-            resp.setId(ar.getId());
-            resp.setCustomerId(ar.getCustomerId());
-            resp.setOrderId(ar.getOrderId());
-            resp.setTotalAmount(ar.getTotalAmount());
-            resp.setPaidAmount(ar.getPaidAmount());
-            resp.setBalance(ar.getBalance());
-            resp.setDueDate(ar.getDueDate());
-            resp.setAgingDays(ar.getAgingDays());
-            resp.setStatus(ar.getStatus());
-            resp.setFreezeCredit(ar.getFreezeCredit());
-            responses.add(resp);
+            responses.add(toResponse(ar));
         }
 
         for (CustomerReceivableEntity cr : crList) {
-            ReceivableResponse resp = new ReceivableResponse();
-            resp.setId(cr.getId());
-            resp.setCustomerId(cr.getCustomerId());
-            resp.setOrderId(cr.getOrderId());
-            resp.setTotalAmount(cr.getAmount());
-            resp.setPaidAmount(cr.getPaidAmount());
-            resp.setBalance(cr.getBalance());
-            resp.setDueDate(cr.getDueDate());
-            resp.setStatus(cr.getStatus());
-            resp.setFreezeCredit(false);
-            responses.add(resp);
+            responses.add(toResponse(cr));
         }
 
         return responses;
+    }
+
+    private ReceivableResponse toResponse(AccountsReceivableEntity ar) {
+        ReceivableResponse resp = new ReceivableResponse();
+        resp.setId(ar.getId());
+        resp.setCustomerId(ar.getCustomerId());
+        resp.setCustomerName(findCustomerName(ar.getCustomerId()));
+        resp.setOrderId(ar.getOrderId());
+        resp.setTotalAmount(ar.getTotalAmount());
+        resp.setPaidAmount(ar.getPaidAmount());
+        resp.setBalance(ar.getBalance());
+        resp.setDueDate(ar.getDueDate());
+        resp.setAgingDays(ar.getAgingDays());
+        resp.setStatus(ar.getStatus());
+        resp.setFreezeCredit(ar.getFreezeCredit());
+        return resp;
+    }
+
+    private ReceivableResponse toResponse(CustomerReceivableEntity cr) {
+        ReceivableResponse resp = new ReceivableResponse();
+        resp.setId(cr.getId());
+        resp.setCustomerId(cr.getCustomerId());
+        resp.setCustomerName(findCustomerName(cr.getCustomerId()));
+        resp.setOrderId(cr.getOrderId());
+        resp.setTotalAmount(cr.getAmount());
+        resp.setPaidAmount(cr.getPaidAmount());
+        resp.setBalance(cr.getBalance());
+        resp.setDueDate(cr.getDueDate());
+        resp.setStatus(cr.getStatus());
+        resp.setFreezeCredit(false);
+        return resp;
+    }
+
+    private String findCustomerName(Long customerId) {
+        if (customerId == null) {
+            return null;
+        }
+        return customerRepository.findById(customerId)
+                .map(c -> c.getName())
+                .orElse("客户#" + customerId);
     }
 
     /**

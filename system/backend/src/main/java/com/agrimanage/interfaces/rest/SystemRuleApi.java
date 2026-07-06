@@ -1,7 +1,9 @@
 package com.agrimanage.interfaces.rest;
 
 import com.agrimanage.interfaces.dto.ApiResult;
+import com.agrimanage.interfaces.dto.CreateSystemRuleRequest;
 import com.agrimanage.interfaces.dto.SystemRuleResponse;
+import com.agrimanage.interfaces.dto.UpdateSystemRuleRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.List;
@@ -19,8 +21,8 @@ public interface SystemRuleApi {
     ApiResult<List<SystemRuleResponse>> list();
 
     @PutMapping("/{id}")
-    ApiResult<SystemRuleResponse> update(@PathVariable @NotNull Long id, @Valid @RequestBody Object request);
+    ApiResult<SystemRuleResponse> update(@PathVariable @NotNull Long id, @Valid @RequestBody UpdateSystemRuleRequest request);
 
     @PostMapping
-    ApiResult<SystemRuleResponse> create(@Valid @RequestBody Object request);
+    ApiResult<SystemRuleResponse> create(@Valid @RequestBody CreateSystemRuleRequest request);
 }

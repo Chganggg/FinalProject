@@ -57,42 +57,42 @@ async function submitTrace(e) {
     batchNo: document.getElementById('traceBatchNo').value,
     productId: document.getElementById('traceProduct').value,
     saleDate: document.getElementById('traceSaleDate').value,
-    customer: document.getElementById('traceCustomer').value,
+    customerName: document.getElementById('traceCustomer').value,
     idNumber: document.getElementById('traceIdNumber').value,
     cooperativeCode: document.getElementById('traceCoopCode').value,
     purchasePurpose: document.getElementById('tracePurpose').value,
     quantity: parseFloat(document.getElementById('traceQty').value),
     salesPerson: document.getElementById('traceSalesPerson').value
   };
-  try { var result = await apiPost('/pesticide/trace', data); currentTraceId = result.id; showToast('登记成功', 'success'); loadTraceList(); } catch(err) {}
+  try { var result = await apiPost('/pesticide-traces', data); currentTraceId = result.id; showToast('登记成功', 'success'); loadTraceList(); } catch(err) {}
 }
 async function signTrace() {
   if (!currentTraceId) { showToast('请先登记流向信息', 'warning'); return; }
-  try { await apiPut('/pesticide/trace/' + currentTraceId + '/sign'); showToast('签名确认成功', 'success'); } catch(err) {}
+  try { await apiPost('/pesticide-traces/' + currentTraceId + '/sign'); showToast('签名确认成功', 'success'); } catch(err) {}
 }
 async function archiveTrace() {
   if (!currentTraceId) { showToast('请先登记流向信息', 'warning'); return; }
-  try { await apiPut('/pesticide/trace/' + currentTraceId + '/archive'); showToast('归档成功', 'success'); } catch(err) {}
+  try { await apiPost('/pesticide-traces/' + currentTraceId + '/archive'); showToast('归档成功', 'success'); } catch(err) {}
 }
 async function searchTrace() {
   var q = document.getElementById('traceSearchInput').value.trim();
   if (!q) { loadTraceList(); return; }
-  try { var data = await apiGet('/pesticide/trace/search', { q: q }); renderTraceList(data); } catch(e) {}
+  try { var data = await apiGet('/pesticide-traces/search', { q: q }); renderTraceList(data); } catch(e) {}
 }
 async function complianceCheck() {
   try {
-    var data = await apiGet('/pesticide/trace/compliance');
+    var data = await apiGet('/pesticide-traces/compliance-check');
     var el = document.getElementById('complianceDisplay');
-    el.innerHTML = '<div class="alert alert-' + (data.compliant ? 'success' : 'warning') + '"><strong>合规检查:</strong> ' + (data.compliant ? '✓ 所有记录合规' : '⚠ 存在不合规记录') + ' - 完整率: ' + (data.completenessRate || 0) + '% - 签名率: ' + (data.signRate || 0) + '%</div>';
+    el.innerHTML = '<div class="alert alert-' + (data.compliant ? 'success' : 'warning') + '"><strong>合规检查:</strong> ' + (data.compliant ? '✓ 所有记录合规' : '⚠ 存在不合规记录') + ' - 总记录: ' + (data.totalRecords || 0) + ' - 缺失记录: ' + (data.missingRecords || 0) + '</div>';
   } catch(e) {}
 }
 async function loadTraceList() {
-  try { var data = await apiGet('/pesticide/trace', { limit: 30 }); renderTraceList(data); } catch(e) {}
+  try { var data = await apiGet('/pesticide-traces', { page: 0, size: 30 }); renderTraceList(data.content || data); } catch(e) {}
 }
 function renderTraceList(data) {
   document.getElementById('traceList').innerHTML = (data && data.length) ? data.map(function(d) {
-    var statusMap = { DRAFT: '<span class="badge badge-warning">草稿</span>', SIGNED: '<span class="badge badge-info">已签名</span>', ARCHIVED: '<span class="badge badge-success">已归档</span>' };
-    return '<tr><td>' + d.batchNo + '</td><td>' + (d.productName || '-') + '</td><td>' + d.customer + '</td><td>' + d.idNumber + '</td><td>' + (d.purchasePurpose || '-') + '</td><td>' + d.quantity + '</td><td>' + d.salesPerson + '</td><td>' + formatDate(d.saleDate) + '</td><td>' + (statusMap[d.status] || d.status) + '</td></tr>';
+    var status = d.archived ? '<span class="badge badge-success">已归档</span>' : (d.signature ? '<span class="badge badge-info">已签名</span>' : '<span class="badge badge-warning">待签名</span>');
+    return '<tr><td>' + d.batchNo + '</td><td>' + (d.productName || '-') + '</td><td>' + (d.customerName || '-') + '</td><td>' + (d.idNumber || '-') + '</td><td>' + (d.purchasePurpose || '-') + '</td><td>' + d.quantity + '</td><td>' + (d.salesPerson || '-') + '</td><td>' + formatDate(d.saleDate) + '</td><td>' + status + '</td></tr>';
   }).join('') : '<tr><td colspan="9"><div class="empty-state"><p>暂无流向记录</p></div></td></tr>';
 }
 init();

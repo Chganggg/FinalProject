@@ -1,5 +1,5 @@
 <div class="content-area">
-<h1 class="page-title">🏭 采购管理 / 供应商资质</h1>
+<h1 class="page-title">采购管理 / 供应商资质</h1>
 <div class="card">
   <div class="card-header"><h3>添加资质</h3></div>
   <form onsubmit="addQualification(event)">
@@ -18,7 +18,6 @@
   <div class="card-header"><h3>供应商列表</h3></div>
   <div id="supplierList"></div>
 </div>
-<!-- Score Modal -->
 <div class="modal-overlay" id="scoreModal">
   <div class="modal">
     <div class="modal-header"><h3>供应商评分</h3><button class="modal-close" onclick="document.getElementById('scoreModal').classList.remove('show')">×</button></div>
@@ -35,50 +34,77 @@
 </div>
 <script>
 async function init() {
-  try {
-    var supps = await apiGet('/suppliers');
-    document.getElementById('qualSupplier').innerHTML = '<option value="">请选择供应商</option>' + supps.map(function(s) { return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('');
-  } catch(e) {}
+  await loadSupplierSelect();
   loadSupplierList();
 }
+
+async function loadSupplierSelect() {
+  try {
+    var suppliers = await apiGet('/suppliers');
+    document.getElementById('qualSupplier').innerHTML = '<option value="">请选择供应商</option>' + suppliers.map(function(s) {
+      return '<option value="' + s.id + '">' + s.name + '</option>';
+    }).join('');
+  } catch(e) {}
+}
+
 async function addQualification(e) {
   e.preventDefault();
+  var supplierId = document.getElementById('qualSupplier').value;
   var data = {
-    supplierId: document.getElementById('qualSupplier').value,
-    type: document.getElementById('qualType').value,
-    certNo: document.getElementById('qualNo').value,
+    qualType: document.getElementById('qualType').value,
+    qualNumber: document.getElementById('qualNo').value,
     expiryDate: document.getElementById('qualExpiry').value
   };
-  try { await apiPost('/suppliers/qualifications', data); showToast('资质添加成功', 'success'); loadSupplierList(); } catch(err) {}
+  try {
+    await apiPost('/suppliers/' + supplierId + '/qualifications', data);
+    showToast('资质添加成功', 'success');
+    e.target.reset();
+    loadSupplierSelect();
+    loadSupplierList();
+  } catch(err) {}
 }
+
 async function loadSupplierList() {
   try {
-    var data = await apiGet('/suppliers', { includeQualifications: true });
-    document.getElementById('supplierList').innerHTML = (data && data.length) ? data.map(function(s) {
+    var suppliers = await apiGet('/suppliers', { includeQualifications: true });
+    var typeMap = { BUSINESS_LICENSE: '营业执照', PRODUCTION_LICENSE: '生产许可证', QUALITY_CERT: '质量认证', ENVIRONMENTAL_CERT: '环保认证', SAFETY_CERT: '安全认证' };
+    document.getElementById('supplierList').innerHTML = (suppliers && suppliers.length) ? suppliers.map(function(s) {
       var qualHtml = '';
       if (s.qualifications && s.qualifications.length) {
         qualHtml = '<div class="mt-8">' + s.qualifications.map(function(q) {
-          var days = q.daysUntilExpiry;
-          var badge = days <= 7 ? 'badge-danger' : days <= 15 ? 'badge-warning' : days <= 30 ? 'badge-warning' : days <= 90 ? 'badge-info' : 'badge-success';
-          var typeMap = { BUSINESS_LICENSE: '营业执照', PRODUCTION_LICENSE: '生产许可证', QUALITY_CERT: '质量认证', ENVIRONMENTAL_CERT: '环保认证', SAFETY_CERT: '安全认证' };
-          return '<span class="badge ' + badge + '" style="margin-right:4px">' + (typeMap[q.type] || q.type) + ': ' + formatDate(q.expiryDate) + (q.expired ? ' (已过期!)' : ' (' + days + '天)') + '</span>';
+          return '<span class="badge badge-info" style="margin-right:4px">' + (typeMap[q.qualType] || q.qualType || q.type || '-') + ': ' + formatDate(q.expiryDate) + '</span>';
         }).join('') + '</div>';
       }
-      return '<div class="card" style="border-left:4px solid var(--primary)"><div class="flex-between"><h4>' + s.name + '</h4><button class="btn btn-outline btn-sm" onclick="openScoreModal(\'' + s.id + '\')">评分</button></div><p class="text-sm text-muted">📞 ' + (s.phone || '-') + ' | 📧 ' + (s.email || '-') + ' | 评分: ' + (s.score || '-') + '</p>' + qualHtml + '</div>';
+      return '<div class="card" style="border-left:4px solid var(--primary)"><div class="flex-between"><h4>' + s.name + '</h4><button class="btn btn-outline btn-sm" onclick="openScoreModal(\'' + s.id + '\')">评分</button></div><p class="text-sm text-muted">电话 ' + (s.phone || '-') + ' | 联系人 ' + (s.contactPerson || '-') + ' | 评分: ' + (s.score || '-') + '</p>' + qualHtml + '</div>';
     }).join('') : '<div class="empty-state"><p>暂无供应商数据</p></div>';
   } catch(e) {}
 }
-function openScoreModal(supplierId) { document.getElementById('scoreSupplierId').value = supplierId; document.getElementById('scoreModal').classList.add('show'); }
+
+function openScoreModal(supplierId) {
+  document.getElementById('scoreSupplierId').value = supplierId;
+  document.getElementById('scoreModal').classList.add('show');
+}
+
 async function submitScore(e) {
   e.preventDefault();
+  var supplierId = document.getElementById('scoreSupplierId').value;
+  var qualityScore = Number(document.getElementById('scoreQuality').value);
+  var deliveryScore = Number(document.getElementById('scoreDelivery').value);
+  var priceScore = Number(document.getElementById('scorePrice').value);
+  var serviceScore = Number(document.getElementById('scoreService').value);
   var data = {
-    supplierId: document.getElementById('scoreSupplierId').value,
-    qualityScore: parseInt(document.getElementById('scoreQuality').value),
-    deliveryScore: parseInt(document.getElementById('scoreDelivery').value),
-    priceScore: parseInt(document.getElementById('scorePrice').value),
-    serviceScore: parseInt(document.getElementById('scoreService').value)
+    score: Math.round((qualityScore + deliveryScore + priceScore + serviceScore) / 4),
+    qualityScore: qualityScore,
+    deliveryScore: deliveryScore,
+    priceScore: priceScore,
+    serviceScore: serviceScore
   };
-  try { await apiPost('/suppliers/scores', data); showToast('评分提交成功', 'success'); document.getElementById('scoreModal').classList.remove('show'); loadSupplierList(); } catch(err) {}
+  try {
+    await apiPost('/suppliers/' + supplierId + '/score', data);
+    showToast('评分提交成功', 'success');
+    document.getElementById('scoreModal').classList.remove('show');
+    loadSupplierList();
+  } catch(err) {}
 }
 init();
 </script>

@@ -11,6 +11,7 @@ import com.agrimanage.interfaces.dto.SalesOrderResponse;
 import com.agrimanage.interfaces.rest.SalesApi;
 import com.agrimanage.interfaces.service.SalesService;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,8 +26,8 @@ public class SalesController implements SalesApi {
     }
 
     @Override
-    public ApiResult<PageResponse<CustomerProfileResponse>> searchCustomers(int page, int size) {
-        return ApiResult.ok(salesService.searchCustomers(page, size, null));
+    public ApiResult<PageResponse<CustomerProfileResponse>> searchCustomers(int page, int size, String keyword) {
+        return ApiResult.ok(salesService.searchCustomers(page, size, keyword));
     }
 
     @Override
@@ -50,8 +51,8 @@ public class SalesController implements SalesApi {
     }
 
     @Override
-    public ApiResult<SalesOrderResponse> createOrder(Object request) {
-        return ApiResult.ok(salesService.createOrder((CreateSalesOrderRequest) request));
+    public ApiResult<SalesOrderResponse> createOrder(CreateSalesOrderRequest request) {
+        return ApiResult.ok(salesService.createOrder(request));
     }
 
     @Override
@@ -71,7 +72,7 @@ public class SalesController implements SalesApi {
     }
 
     @Override
-    public ApiResult<Void> cancelOrder(Long id, Object request) {
+    public ApiResult<Void> cancelOrder(Long id, Map<String, Object> request) {
         salesService.cancelOrder(id);
         return ApiResult.ok(null);
     }

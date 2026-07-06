@@ -1,5 +1,5 @@
 <div class="content-area">
-<h1 class="page-title">📦 采购管理 / 采购订单</h1>
+<h1 class="page-title">采购管理 / 采购订单</h1>
 <div class="card">
   <div class="card-header"><h3>创建采购订单</h3></div>
   <form onsubmit="submitOrder(event)">
@@ -15,14 +15,7 @@
       <tbody id="orderItemsBody"></tbody>
     </table>
     <button type="button" class="btn btn-outline btn-sm mt-12" onclick="addOrderItem()">+ 添加明细</button>
-    <div class="mt-16"><h4>分批入库 (30/40/30)</h4>
-      <div class="form-row">
-        <div class="form-group"><label>第一批(%)</label><input type="number" id="batch1Pct" value="30" min="0" max="100"></div>
-        <div class="form-group"><label>第二批(%)</label><input type="number" id="batch2Pct" value="40" min="0" max="100"></div>
-        <div class="form-group"><label>第三批(%)</label><input type="number" id="batch3Pct" value="30" min="0" max="100"></div>
-      </div>
-    </div>
-    <div class="card mt-16" style="background:var(--accent)"><h4>报价对比</h4><div id="quoteComparison"><p class="text-muted">选择供应商和产品后自动显示</p></div></div>
+    <div class="card mt-16" style="background:var(--accent)"><h4>报价对比</h4><div id="quoteComparison"><p class="text-muted">填写产品和单价后自动校验</p></div></div>
     <div class="form-actions"><button type="submit" class="btn btn-primary">提交订单</button></div>
   </form>
 </div>
@@ -38,77 +31,93 @@
 </div>
 <script>
 var orderItems = [];
+var productOptions = [];
+
 async function init() {
   try {
-    var plans = await apiGet('/purchase/plans', { status: 'APPROVED' });
-    document.getElementById('orderPlan').innerHTML = '<option value="">请选择计划</option>' + plans.map(function(p) { return '<option value="' + p.id + '">' + p.title + '</option>'; }).join('');
+    var plans = await apiGet('/purchase/plans', { limit: 100 });
+    var approved = (plans || []).filter(function(p) { return p.status === 'APPROVED'; });
+    document.getElementById('orderPlan').innerHTML = '<option value="">请选择已审批计划</option>' + approved.map(function(p) {
+      return '<option value="' + p.id + '">' + (p.planNo || p.id) + ' - ' + p.title + '</option>';
+    }).join('');
   } catch(e) {}
   try {
-    var supps = await apiGet('/suppliers');
-    document.getElementById('orderSupplier').innerHTML = '<option value="">请选择供应商</option>' + supps.map(function(s) { return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('');
+    var suppliers = await apiGet('/suppliers');
+    document.getElementById('orderSupplier').innerHTML = '<option value="">请选择供应商</option>' + suppliers.map(function(s) {
+      return '<option value="' + s.id + '">' + s.name + '</option>';
+    }).join('');
   } catch(e) {}
   try {
-    var wh = await apiGet('/warehouses');
-    document.getElementById('orderWarehouse').innerHTML = '<option value="">请选择仓库</option>' + wh.map(function(w) { return '<option value="' + w.id + '">' + w.name + '</option>'; }).join('');
+    var warehouses = await apiGet('/warehouses');
+    document.getElementById('orderWarehouse').innerHTML = '<option value="">请选择仓库</option>' + warehouses.map(function(w) {
+      return '<option value="' + w.id + '">' + w.name + '</option>';
+    }).join('');
   } catch(e) {}
+  try { productOptions = await apiGet('/products'); } catch(e) { productOptions = []; }
   loadOrderList();
+  addOrderItem();
 }
-function addOrderItem() { orderItems.push({ productId: '', quantity: 0, unitPrice: 0 }); renderOrderItems(); }
+
+function addOrderItem() { orderItems.push({ productId: null, quantity: 0, unitPrice: 0 }); renderOrderItems(); }
 function removeOrderItem(i) { orderItems.splice(i, 1); renderOrderItems(); }
 function renderOrderItems() {
   document.getElementById('orderItemsBody').innerHTML = orderItems.map(function(item, i) {
-    return '<tr><td><select onchange="orderItems[' + i + '].productId=this.value" style="width:150px"><option value="">选择</option></select></td><td><input type="number" onchange="orderItems[' + i + '].quantity=parseFloat(this.value)||0" style="width:100px"></td><td><input type="number" step="0.01" onchange="orderItems[' + i + '].unitPrice=parseFloat(this.value)||0;checkPrice(' + i + ')" style="width:100px"></td><td class="text-right">' + formatMoney((item.quantity || 0) * (item.unitPrice || 0)) + '</td><td><button type="button" class="btn btn-danger btn-sm" onclick="removeOrderItem(' + i + ')">删除</button></td></tr>';
+    var opts = '<option value="">选择</option>' + productOptions.map(function(p) {
+      return '<option value="' + p.id + '"' + (String(item.productId || '') === String(p.id) ? ' selected' : '') + '>' + p.name + '</option>';
+    }).join('');
+    return '<tr><td><select onchange="orderItems[' + i + '].productId=Number(this.value)||null;checkPrice(' + i + ')" style="width:150px">' + opts + '</select></td>' +
+      '<td><input type="number" value="' + (item.quantity || '') + '" onchange="orderItems[' + i + '].quantity=parseFloat(this.value)||0;renderOrderItems()" style="width:100px"></td>' +
+      '<td><input type="number" step="0.01" value="' + (item.unitPrice || '') + '" onchange="orderItems[' + i + '].unitPrice=parseFloat(this.value)||0;checkPrice(' + i + ');renderOrderItems()" style="width:100px"></td>' +
+      '<td class="text-right">' + formatMoney((item.quantity || 0) * (item.unitPrice || 0)) + '</td>' +
+      '<td><button type="button" class="btn btn-danger btn-sm" onclick="removeOrderItem(' + i + ')">删除</button></td></tr>';
   }).join('');
-  setTimeout(function() {
-    apiGet('/products').then(function(prods) {
-      var opts = '<option value="">选择</option>' + prods.map(function(p) { return '<option value="' + p.id + '">' + p.name + '</option>'; }).join('');
-      document.querySelectorAll('#orderItemsBody select').forEach(function(s) { s.innerHTML = opts; });
-    }).catch(function(){});
-  }, 50);
 }
+
 async function checkPrice(i) {
   var item = orderItems[i];
-  if (!item.productId || !item.unitPrice) return;
+  if (!item || !item.productId || !item.unitPrice) return;
   try {
-    var data = await apiGet('/purchase/price-check', { productId: item.productId, unitPrice: item.unitPrice });
-    if (data.exceedsAvg) {
-      showToast('产品 ' + (data.productName || '') + ' 单价超出均价 ' + data.avgPercent + '%', 'warning');
-      var el = document.getElementById('validationWarnings');
-      el.innerHTML += '<div class="alert alert-warning">⚠ 产品 ' + (data.productName || item.productId) + ' 价格超出均价 ' + data.avgPercent + '%</div>';
-    }
+    var data = await apiGet('/purchase/quotes/compare', { productId: item.productId, unitPrice: item.unitPrice });
+    document.getElementById('quoteComparison').innerHTML = '<p class="text-sm">' + (data.recommendation || '已完成价格校验') + '</p>';
   } catch(e) {}
 }
+
 async function checkSupplierQual() {
   var supplierId = document.getElementById('orderSupplier').value;
   if (!supplierId) return;
   try {
-    var qual = await apiGet('/suppliers/' + supplierId + '/qualifications');
-    var el = document.getElementById('validationWarnings');
-    if (qual.expired || qual.expiringSoon) {
-      el.innerHTML += '<div class="alert alert-danger">⚠ 供应商资质' + (qual.expired ? '已过期' : '即将过期') + '!</div>';
-    }
+    var quals = await apiGet('/suppliers/' + supplierId + '/qualifications');
+    var expired = (quals || []).some(function(q) { return q.expired || q.status === 'EXPIRED'; });
+    document.getElementById('validationWarnings').innerHTML = expired ? '<div class="alert alert-danger">供应商资质已过期，不能下单</div>' : '';
   } catch(e) {}
 }
+
 async function submitOrder(e) {
   e.preventDefault();
   if (!orderItems.length) { showToast('请添加订单明细', 'warning'); return; }
   var data = {
-    planId: document.getElementById('orderPlan').value,
-    supplierId: document.getElementById('orderSupplier').value,
-    warehouseId: document.getElementById('orderWarehouse').value,
-    batchSplit: { batch1: parseInt(document.getElementById('batch1Pct').value), batch2: parseInt(document.getElementById('batch2Pct').value), batch3: parseInt(document.getElementById('batch3Pct').value) },
+    planId: Number(document.getElementById('orderPlan').value),
+    supplierId: Number(document.getElementById('orderSupplier').value),
+    warehouseId: Number(document.getElementById('orderWarehouse').value),
     items: orderItems
   };
-  try { await apiPost('/purchase/orders', data); showToast('采购订单已提交', 'success'); orderItems = []; renderOrderItems(); loadOrderList(); } catch(err) {}
+  try {
+    await apiPost('/purchase/orders', data);
+    showToast('采购订单已提交', 'success');
+    orderItems = [];
+    addOrderItem();
+    loadOrderList();
+  } catch(err) {}
 }
+
 async function loadOrderList() {
   try {
     var data = await apiGet('/purchase/orders', { limit: 20 });
+    var statusMap = { DRAFT: '草稿', PENDING: '待审批', APPROVED: '已审批', PARTIAL_RECEIVED: '部分入库', COMPLETED: '已完成' };
     document.getElementById('orderList').innerHTML = (data && data.length) ? data.map(function(d) {
-      var statusMap = { DRAFT: '<span class="badge badge-default">草稿</span>', PENDING: '<span class="badge badge-warning">待审批</span>', APPROVED: '<span class="badge badge-info">已审批</span>', PARTIAL_RECEIVED: '<span class="badge badge-warning">部分入库</span>', COMPLETED: '<span class="badge badge-success">已完成</span>' };
-      return '<tr><td>' + (d.orderNo || d.id) + '</td><td>' + (d.supplierName || '-') + '</td><td>' + (d.warehouseName || '-') + '</td><td class="text-right">' + formatMoney(d.totalAmount) + '</td><td>' + (statusMap[d.status] || d.status) + '</td><td>' + formatDate(d.orderDate) + '</td></tr>';
+      return '<tr><td>' + (d.orderNo || d.id) + '</td><td>' + (d.supplierName || '-') + '</td><td>' + (d.warehouseName || '-') + '</td><td class="text-right">' + formatMoney(d.totalAmount || 0) + '</td><td>' + (statusMap[d.status] || d.status) + '</td><td>' + formatDate(d.createdAt) + '</td></tr>';
     }).join('') : '<tr><td colspan="6"><div class="empty-state"><p>暂无采购订单</p></div></td></tr>';
   } catch(e) {}
 }
-init(); addOrderItem();
+init();
 </script>

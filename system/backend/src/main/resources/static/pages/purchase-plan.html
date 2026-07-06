@@ -1,5 +1,5 @@
 <div class="content-area">
-<h1 class="page-title">📅 采购管理 / 采购计划</h1>
+<h1 class="page-title">采购管理 / 采购计划</h1>
 <div class="card">
   <div class="card-header"><h3>创建采购计划</h3></div>
   <form onsubmit="submitPlan(event)">
@@ -9,7 +9,7 @@
       <div class="form-group"><label>年份</label><input type="number" id="planYear" value="2026" required></div>
     </div>
     <div class="form-row">
-      <div class="form-group"><label>农事开始日期</label><input type="date" id="farmingStartDate"></div>
+      <div class="form-group"><label>农事开始日期</label><input type="date" id="farmingStartDate" required></div>
     </div>
     <h4 style="margin-bottom:8px;">计划明细</h4>
     <table class="data-table" id="planItemsTable">
@@ -35,50 +35,66 @@
 </div>
 <script>
 var planItems = [];
+var productOptions = [];
 var currentPlanId = null;
-function addPlanItem() { planItems.push({ productId: '', plannedQty: 0, estimatedUnitPrice: 0 }); renderPlanItems(); }
+document.getElementById('farmingStartDate').value = new Date(Date.now() + 100 * 24 * 3600 * 1000).toISOString().split('T')[0];
+
+async function loadProducts() {
+  try { productOptions = await apiGet('/products'); } catch(e) { productOptions = []; }
+}
+function addPlanItem() { planItems.push({ productId: null, plannedQuantity: 0, estimatedUnitPrice: 0 }); renderPlanItems(); }
 function removePlanItem(i) { planItems.splice(i, 1); renderPlanItems(); }
 function renderPlanItems() {
   document.getElementById('planItemsBody').innerHTML = planItems.map(function(item, i) {
-    return '<tr><td><select onchange="planItems[' + i + '].productId=this.value" style="width:150px"><option value="">选择</option></select></td><td><input type="number" onchange="planItems[' + i + '].plannedQty=parseFloat(this.value)||0" style="width:100px"></td><td><input type="number" step="0.01" onchange="planItems[' + i + '].estimatedUnitPrice=parseFloat(this.value)||0" style="width:100px"></td><td><button type="button" class="btn btn-danger btn-sm" onclick="removePlanItem(' + i + ')">删除</button></td></tr>';
+    var opts = '<option value="">选择</option>' + productOptions.map(function(p) {
+      return '<option value="' + p.id + '"' + (String(item.productId || '') === String(p.id) ? ' selected' : '') + '>' + p.name + '</option>';
+    }).join('');
+    return '<tr><td><select onchange="planItems[' + i + '].productId=Number(this.value)||null" style="width:150px">' + opts + '</select></td>' +
+      '<td><input type="number" value="' + (item.plannedQuantity || '') + '" onchange="planItems[' + i + '].plannedQuantity=parseFloat(this.value)||0" style="width:100px"></td>' +
+      '<td><input type="number" step="0.01" value="' + (item.estimatedUnitPrice || '') + '" onchange="planItems[' + i + '].estimatedUnitPrice=parseFloat(this.value)||0" style="width:100px"></td>' +
+      '<td><button type="button" class="btn btn-danger btn-sm" onclick="removePlanItem(' + i + ')">删除</button></td></tr>';
   }).join('');
-  setTimeout(function() {
-    apiGet('/products').then(function(prods) {
-      var opts = '<option value="">选择</option>' + prods.map(function(p) { return '<option value="' + p.id + '">' + p.name + '</option>'; }).join('');
-      document.querySelectorAll('#planItemsBody select').forEach(function(s) { s.innerHTML = opts; });
-    }).catch(function(){});
-  }, 50);
 }
 async function submitPlan(e) {
   e.preventDefault();
   if (!planItems.length) { showToast('请添加计划明细', 'warning'); return; }
   var data = {
     title: document.getElementById('planTitle').value,
-    season: document.getElementById('planSeason').value,
-    year: parseInt(document.getElementById('planYear').value),
+    seasonType: document.getElementById('planSeason').value,
+    planYear: Number(document.getElementById('planYear').value),
     farmingStartDate: document.getElementById('farmingStartDate').value,
     items: planItems
   };
   try {
     var result = await apiPost('/purchase/plans', data);
     currentPlanId = result.id;
-    showToast('采购计划已提交', 'success');
+    showToast('采购计划已提交，点击审批通过后可创建采购订单', 'success');
     loadPlanList();
   } catch(err) {}
 }
 async function approvePlan() {
-  if (!currentPlanId) { showToast('请先提交计划', 'warning'); return; }
-  try { await apiPut('/purchase/plans/' + currentPlanId + '/approve'); showToast('计划已审批', 'success'); loadPlanList(); } catch(err) {}
+  if (!currentPlanId) { showToast('请先提交或从列表选择计划', 'warning'); return; }
+  try {
+    await apiPost('/purchase/plans/' + currentPlanId + '/approve-request', { comment: '页面审批通过' });
+    showToast('计划已审批通过', 'success');
+    loadPlanList();
+  } catch(err) {}
 }
 async function loadPlanList() {
   try {
     var data = await apiGet('/purchase/plans', { limit: 20 });
+    var statusMap = { DRAFT: '草稿', SUBMITTED: '已提交', PENDING: '待审批', APPROVED: '已审批', EXECUTING: '执行中', COMPLETED: '已完成' };
+    var seasonMap = { SPRING: '春耕', SUMMER: '夏管', AUTUMN: '秋收', WINTER: '冬储' };
     document.getElementById('planList').innerHTML = (data && data.length) ? data.map(function(d) {
-      var statusMap = { DRAFT: '<span class="badge badge-default">草稿</span>', PENDING: '<span class="badge badge-warning">待审批</span>', APPROVED: '<span class="badge badge-success">已审批</span>', EXECUTING: '<span class="badge badge-info">执行中</span>', COMPLETED: '<span class="badge badge-info">已完成</span>' };
-      var seasonMap = { SPRING: '春耕', SUMMER: '夏管', AUTUMN: '秋收', WINTER: '冬储' };
-      return '<tr><td>' + (d.planNo || d.id) + '</td><td>' + d.title + '</td><td>' + (seasonMap[d.season] || d.season) + '</td><td>' + (statusMap[d.status] || d.status) + '</td><td>' + (d.itemCount || 0) + '</td><td class="text-right">' + formatMoney(d.totalBudget) + '</td><td>' + formatDate(d.createdAt) + '</td></tr>';
+      var items = d.items || [];
+      return '<tr onclick="currentPlanId=' + d.id + '" style="cursor:pointer"><td>' + (d.planNo || d.id) + '</td><td>' + d.title + '</td><td>' + (seasonMap[d.seasonType] || d.seasonType || '-') + '</td><td>' + (statusMap[d.status] || d.status) + '</td><td>' + items.length + '</td><td class="text-right">' + formatMoney(d.totalAmount || 0) + '</td><td>' + formatDate(d.createdAt) + '</td></tr>';
     }).join('') : '<tr><td colspan="7"><div class="empty-state"><p>暂无采购计划</p></div></td></tr>';
   } catch(e) {}
 }
-addPlanItem(); loadPlanList();
+async function init() {
+  await loadProducts();
+  addPlanItem();
+  loadPlanList();
+}
+init();
 </script>

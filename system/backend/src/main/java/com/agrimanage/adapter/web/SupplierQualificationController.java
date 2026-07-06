@@ -20,8 +20,8 @@ public class SupplierQualificationController implements SupplierQualificationApi
     }
 
     @Override
-    public ApiResult<EmergencyEventResponse> createEmergencyEvent(Object request) {
-        return ApiResult.ok(supplierQualificationService.createEmergency((EmergencyEventRequest) request));
+    public ApiResult<EmergencyEventResponse> createEmergencyEvent(EmergencyEventRequest request) {
+        return ApiResult.ok(supplierQualificationService.createEmergency(request));
     }
 
     @Override

@@ -14,6 +14,8 @@ public interface ApprovalService {
 
     PageResponse<ApprovalResponse> listPending(int page, int size);
 
+    PageResponse<ApprovalResponse> list(int page, int size, String status);
+
     ApprovalResponse getById(Long id);
 
     void approve(Long id, ApprovalActionRequest req);

@@ -1,7 +1,9 @@
 package com.agrimanage.interfaces.rest;
 
 import com.agrimanage.interfaces.dto.ApiResult;
+import com.agrimanage.interfaces.dto.BatchSubsidyRequest;
 import com.agrimanage.interfaces.dto.PageResponse;
+import com.agrimanage.interfaces.dto.SubsidyRequest;
 import com.agrimanage.interfaces.dto.SubsidyResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 public interface SubsidyApi {
 
     @PostMapping
-    ApiResult<SubsidyResponse> create(@Valid @RequestBody Object request);
+    ApiResult<SubsidyResponse> create(@Valid @RequestBody SubsidyRequest request);
 
     @GetMapping
     ApiResult<PageResponse<SubsidyResponse>> list(
@@ -24,7 +26,7 @@ public interface SubsidyApi {
             @RequestParam(defaultValue = "20") int size);
 
     @PostMapping("/batch-pay")
-    ApiResult<Void> batchPay(@Valid @RequestBody Object request);
+    ApiResult<Void> batchPay(@Valid @RequestBody BatchSubsidyRequest request);
 
     @PostMapping("/{id}/second-sign")
     ApiResult<Void> secondSign(@PathVariable @NotNull Long id);

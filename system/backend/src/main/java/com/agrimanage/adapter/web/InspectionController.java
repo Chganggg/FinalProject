@@ -21,8 +21,8 @@ public class InspectionController implements InspectionApi {
     }
 
     @Override
-    public ApiResult<InspectionResponse> create(Object request) {
-        return ApiResult.ok(inspectionService.create((InspectionRequest) request));
+    public ApiResult<InspectionResponse> create(InspectionRequest request) {
+        return ApiResult.ok(inspectionService.create(request));
     }
 
     @Override
@@ -37,13 +37,13 @@ public class InspectionController implements InspectionApi {
     }
 
     @Override
-    public ApiResult<Void> reject(Long id, Object request) {
-        inspectionService.reject(id, (InspectionDecisionRequest) request);
+    public ApiResult<Void> reject(Long id, InspectionDecisionRequest request) {
+        inspectionService.reject(id, request);
         return ApiResult.ok(null);
     }
 
     @Override
-    public ApiResult<Void> concessionAccept(Long id, Object request) {
+    public ApiResult<Void> concessionAccept(Long id, InspectionDecisionRequest request) {
         inspectionService.concessionAccept(id);
         return ApiResult.ok(null);
     }

@@ -22,6 +22,8 @@ public class PurchaseOrderResponse {
         private String planNo;
         private Long supplierId;
         private String supplierName;
+        private Long warehouseId;
+        private String warehouseName;
         private BigDecimal totalAmount;
         private String status;
         private String paymentTerms;

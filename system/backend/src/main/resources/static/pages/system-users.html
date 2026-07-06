@@ -1,0 +1,67 @@
+<div class="content-area">
+<h1 class="page-title">系统管理 / 用户角色</h1>
+<div class="card">
+  <div class="card-header"><h3>测试账号说明</h3></div>
+  <p class="text-sm text-muted">所有演示账号默认密码均为 123456。不同账号拥有不同角色，可用于查看不同业务模块。</p>
+  <table class="data-table">
+    <thead><tr><th>账号</th><th>建议测试模块</th></tr></thead>
+    <tbody>
+      <tr><td>admin</td><td>系统管理、全部模块、角色分配</td></tr>
+      <tr><td>boss / boss1</td><td>老板看板、审批、报表</td></tr>
+      <tr><td>sales01 / salesman1</td><td>销售开单、客户查询、赊销、退货</td></tr>
+      <tr><td>whmanager / warehouse1</td><td>入库验收、FIFO出库、破损、盘点、农药流向</td></tr>
+      <tr><td>purchase01 / purchase1</td><td>采购计划、采购订单、供应商资质、质检</td></tr>
+      <tr><td>finance01 / finance1</td><td>应收、回款、发票、返利、补贴、利润</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="card">
+  <div class="card-header"><h3>用户角色分配</h3></div>
+  <div style="overflow-x:auto;">
+    <table class="data-table">
+      <thead><tr><th>用户</th><th>姓名</th><th>部门</th><th>当前角色</th><th>分配角色</th><th>操作</th></tr></thead>
+      <tbody id="userRoleList"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+<script>
+var roleOptions = [];
+var users = [];
+
+async function init() {
+  try { roleOptions = await apiGet('/roles'); } catch(e) { roleOptions = []; }
+  loadUsers();
+}
+
+async function loadUsers() {
+  try {
+    users = await apiGet('/users', { limit: 100 });
+    document.getElementById('userRoleList').innerHTML = (users || []).map(renderUserRow).join('');
+  } catch(e) {}
+}
+
+function renderUserRow(user) {
+  var roles = user.roles || [];
+  var checks = roleOptions.map(function(role) {
+    var checked = roles.indexOf(role.name) >= 0 ? ' checked' : '';
+    return '<label style="display:inline-block;margin-right:10px;"><input type="checkbox" name="roles-' + user.id + '" value="' + role.id + '"' + checked + '> ' + role.description + '</label>';
+  }).join('');
+  return '<tr><td>' + user.username + '</td><td>' + (user.realName || '-') + '</td><td>' + (user.department || '-') + '</td><td>' + roles.join(', ') + '</td><td>' + checks + '</td><td><button class="btn btn-primary btn-sm" onclick="saveRoles(' + user.id + ')">保存</button></td></tr>';
+}
+
+async function saveRoles(userId) {
+  var roleIds = Array.prototype.slice.call(document.querySelectorAll('input[name="roles-' + userId + '"]:checked'))
+    .map(function(input) { return Number(input.value); });
+  if (!roleIds.length) {
+    showToast('请至少选择一个角色', 'warning');
+    return;
+  }
+  try {
+    await apiPost('/users/' + userId + '/roles', { roleIds: roleIds });
+    showToast('角色已更新', 'success');
+    loadUsers();
+  } catch(e) {}
+}
+init();
+</script>

@@ -67,9 +67,7 @@ public class DamageServiceImpl implements DamageService {
         if (req.getDamageReason() == null || req.getDamageReason().isBlank()) {
             throw BusinessException.badRequest("报损原因不能为空");
         }
-        if (req.getPhotoUrl() == null || req.getPhotoUrl().isBlank()) {
-            throw BusinessException.badRequest("报损必须上传照片");
-        }
+        // photo is optional for now
         if (req.getResponsiblePerson() == null || req.getResponsiblePerson().isBlank()) {
             throw BusinessException.badRequest("责任人不能为空");
         }

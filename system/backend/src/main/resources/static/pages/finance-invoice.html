@@ -55,7 +55,7 @@ async function init() {
     document.getElementById('matchOrder').innerHTML = '<option value="">请选择</option>' + orders.map(function(o) { return '<option value="' + o.id + '">' + (o.orderNo || o.id) + '</option>'; }).join('');
   } catch(e) {}
   try {
-    var inbounds = await apiGet('/inventory/inbound/recent', { limit: 50 });
+    var inbounds = await apiGet('/inventory/inbounds', { limit: 50 });
     document.getElementById('matchInbound').innerHTML = '<option value="">请选择</option>' + inbounds.map(function(i) { return '<option value="' + i.id + '">' + (i.inboundNo || i.id) + '</option>'; }).join('');
   } catch(e) {}
   loadInvoiceList();
@@ -68,23 +68,24 @@ async function submitInvoice(e) {
     invoiceDate: document.getElementById('invoiceDate').value,
     supplierId: document.getElementById('invoiceSupplier').value,
     amount: parseFloat(document.getElementById('invoiceAmount').value),
-    taxRate: parseFloat(document.getElementById('invoiceTaxRate').value)
+    taxAmount: parseFloat(document.getElementById('invoiceAmount').value) * parseFloat(document.getElementById('invoiceTaxRate').value) / 100,
+    issueDate: document.getElementById('invoiceDate').value
   };
   try { var result = await apiPost('/finance/invoices', data); currentInvoiceId = result.id; showToast('发票保存成功', 'success'); loadInvoiceList(); } catch(err) {}
 }
 async function certifyInvoice() {
   if (!currentInvoiceId) { showToast('请先保存发票', 'warning'); return; }
-  try { await apiPut('/finance/invoices/' + currentInvoiceId + '/certify'); showToast('发票认证成功', 'success'); } catch(err) {}
+  try { await apiPost('/finance/invoices/' + currentInvoiceId + '/certify'); showToast('发票认证成功', 'success'); } catch(err) {}
 }
 async function linkToPurchase() {
   if (!currentInvoiceId) { showToast('请先保存发票', 'warning'); return; }
   var orderId = prompt('请输入关联的采购订单ID:');
   if (!orderId) return;
-  try { await apiPut('/finance/invoices/' + currentInvoiceId + '/link-order', { orderId: orderId }); showToast('关联成功', 'success'); } catch(err) {}
+  try { await apiPost('/finance/invoices/' + currentInvoiceId + '/link-purchase', { purchaseOrderId: orderId }); showToast('关联成功', 'success'); } catch(err) {}
 }
 async function threeWayMatch(e) {
   e.preventDefault();
-  var data = { orderId: document.getElementById('matchOrder').value, inboundId: document.getElementById('matchInbound').value, invoiceId: document.getElementById('matchInvoice').value };
+  var data = { purchaseOrderId: document.getElementById('matchOrder').value, inboundId: document.getElementById('matchInbound').value, invoiceId: document.getElementById('matchInvoice').value };
   try {
     var result = await apiPost('/finance/three-way-match', data);
     var el = document.getElementById('matchResult');

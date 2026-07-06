@@ -22,8 +22,8 @@ public class PesticideTraceController implements PesticideTraceApi {
     }
 
     @Override
-    public ApiResult<PesticideTraceResponse> create(Object request) {
-        return ApiResult.ok(pesticideTraceService.create((PesticideTraceRequest) request));
+    public ApiResult<PesticideTraceResponse> create(PesticideTraceRequest request) {
+        return ApiResult.ok(pesticideTraceService.create(request));
     }
 
     @Override
@@ -44,6 +44,11 @@ public class PesticideTraceController implements PesticideTraceApi {
     @Override
     public ApiResult<List<PesticideTraceResponse>> listByCustomer(Long customerId) {
         return ApiResult.ok(pesticideTraceService.getByCustomer(customerId));
+    }
+
+    @Override
+    public ApiResult<List<PesticideTraceResponse>> search(String q) {
+        return ApiResult.ok(pesticideTraceService.search(q));
     }
 
     @Override

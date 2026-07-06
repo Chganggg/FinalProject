@@ -1,5 +1,5 @@
 <div class="content-area">
-<h1 class="page-title">🔧 库存管理 / 破损登记</h1>
+<h1 class="page-title">库存管理 / 破损登记</h1>
 <div class="card">
   <div class="card-header"><h3>破损登记</h3></div>
   <form id="damageForm" onsubmit="submitDamage(event)">
@@ -15,7 +15,6 @@
       <div class="form-group"><label>责任人</label><input type="text" id="responsiblePerson" required></div>
       <div class="form-group"><label>照片URL</label><input type="text" id="photoUrl" placeholder="可选，破损照片链接"></div>
     </div>
-    <div class="form-group"><label>备注</label><textarea id="damageRemark" rows="2"></textarea></div>
     <div class="form-actions"><button type="submit" class="btn btn-danger">登记破损</button></div>
   </form>
 </div>
@@ -23,7 +22,7 @@
   <div class="card-header"><h3>破损记录</h3></div>
   <div style="overflow-x:auto;">
     <table class="data-table">
-      <thead><tr><th>编号</th><th>批次号</th><th>产品</th><th>数量</th><th>原因</th><th>处理方式</th><th>责任人</th><th>日期</th></tr></thead>
+      <thead><tr><th>编号</th><th>批次号</th><th>产品</th><th>数量</th><th>原因</th><th>责任人</th><th>日期</th></tr></thead>
       <tbody id="damageList"></tbody>
     </table>
   </div>
@@ -33,31 +32,37 @@
 async function init() {
   try {
     var data = await apiGet('/inventory/batches');
-    document.getElementById('batchSelect').innerHTML = '<option value="">请选择批次</option>' + data.map(function(b) { return '<option value="' + b.id + '">' + b.batchNo + ' - ' + (b.productName || '') + '</option>'; }).join('');
+    document.getElementById('batchSelect').innerHTML = '<option value="">请选择批次</option>' + data.map(function(b) {
+      return '<option value="' + b.id + '">' + b.batchNo + ' - ' + (b.productName || '') + '</option>';
+    }).join('');
   } catch(e) {}
   loadDamageList();
 }
+
 async function submitDamage(e) {
   e.preventDefault();
   var data = {
-    batchId: document.getElementById('batchSelect').value,
+    batchId: Number(document.getElementById('batchSelect').value),
     quantity: parseFloat(document.getElementById('damageQty').value),
-    reason: document.getElementById('damageReason').value,
-    disposalType: document.getElementById('disposalType').value,
+    damageReason: document.getElementById('damageReason').value,
     responsiblePerson: document.getElementById('responsiblePerson').value,
-    photoUrl: document.getElementById('photoUrl').value,
-    remark: document.getElementById('damageRemark').value
+    photoUrl: document.getElementById('photoUrl').value
   };
-  try { await apiPost('/inventory/damage', data); showToast('破损登记成功', 'success'); e.target.reset(); loadDamageList(); } catch(err) {}
+  try {
+    await apiPost('/damages', data);
+    showToast('破损登记成功', 'success');
+    e.target.reset();
+    loadDamageList();
+  } catch(err) {}
 }
+
 async function loadDamageList() {
   try {
-    var data = await apiGet('/inventory/damage', { limit: 30 });
+    var data = await apiGet('/damages', { limit: 30 });
+    var reasonMap = { TRANSPORT: '运输破损', STORAGE: '仓储破损', HANDLING: '搬运破损', MOISTURE: '受潮', PEST: '虫害', OTHER: '其他' };
     document.getElementById('damageList').innerHTML = (data && data.length) ? data.map(function(d) {
-      var disposalMap = { SCRAP: '报废', RETURN_FACTORY: '返厂', DISCOUNT_SALE: '降价销售' };
-      var reasonMap = { TRANSPORT: '运输破损', STORAGE: '仓储破损', HANDLING: '搬运破损', MOISTURE: '受潮', PEST: '虫害', OTHER: '其他' };
-      return '<tr><td>' + (d.id || '-') + '</td><td>' + (d.batchNo || '-') + '</td><td>' + (d.productName || '-') + '</td><td>' + d.quantity + '</td><td>' + (reasonMap[d.reason] || d.reason || '-') + '</td><td><span class="badge badge-danger">' + (disposalMap[d.disposalType] || d.disposalType || '-') + '</span></td><td>' + (d.responsiblePerson || '-') + '</td><td>' + formatDate(d.createdAt) + '</td></tr>';
-    }).join('') : '<tr><td colspan="8"><div class="empty-state"><p>暂无破损记录</p></div></td></tr>';
+      return '<tr><td>' + (d.id || '-') + '</td><td>' + (d.batchNo || '-') + '</td><td>' + (d.productName || '-') + '</td><td>' + (d.quantity || 0) + '</td><td>' + (reasonMap[d.damageReason] || d.damageReason || '-') + '</td><td>' + (d.responsiblePerson || '-') + '</td><td>' + formatDate(d.createdAt) + '</td></tr>';
+    }).join('') : '<tr><td colspan="7"><div class="empty-state"><p>暂无破损记录</p></div></td></tr>';
   } catch(e) {}
 }
 init();

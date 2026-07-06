@@ -26,12 +26,12 @@ public class SystemRuleController implements SystemRuleApi {
     }
 
     @Override
-    public ApiResult<SystemRuleResponse> update(Long id, Object request) {
-        return ApiResult.ok(systemRuleService.update(id, (UpdateSystemRuleRequest) request));
+    public ApiResult<SystemRuleResponse> update(Long id, UpdateSystemRuleRequest request) {
+        return ApiResult.ok(systemRuleService.update(id, request));
     }
 
     @Override
-    public ApiResult<SystemRuleResponse> create(Object request) {
-        return ApiResult.ok(systemRuleService.create((CreateSystemRuleRequest) request));
+    public ApiResult<SystemRuleResponse> create(CreateSystemRuleRequest request) {
+        return ApiResult.ok(systemRuleService.create(request));
     }
 }

@@ -46,6 +46,51 @@ class PurchaseServiceTest extends BaseServiceTest {
     }
 
     @Test
+    @DisplayName("采购计划页面审批通过后可创建采购订单")
+    void testApproveRequestMarksPlanApprovedForDemoOrderFlow() {
+        PurchasePlanRequest planRequest = new PurchasePlanRequest();
+        planRequest.setTitle("2026年春耕采购计划");
+        planRequest.setSeasonType("SPRING");
+        planRequest.setPlanYear(2026);
+        planRequest.setFarmingStartDate(LocalDate.now().plusDays(100));
+
+        PlanItemRequest planItem = new PlanItemRequest();
+        planItem.setProductId(testProduct.getId());
+        planItem.setPlannedQuantity(new BigDecimal("100"));
+        planItem.setEstimatedUnitPrice(new BigDecimal("170.00"));
+        planRequest.setItems(List.of(planItem));
+
+        PurchasePlanResponse plan = purchasePlanService.create(planRequest);
+        purchasePlanService.approveRequest(plan.getId());
+        PurchasePlanResponse approved = purchasePlanService.getById(plan.getId());
+
+        assertEquals("APPROVED", approved.getStatus());
+
+        SupplierQualificationEntity qual = new SupplierQualificationEntity();
+        qual.setSupplierId(testSupplier.getId());
+        qual.setQualType("BUSINESS_LICENSE");
+        qual.setQualNumber("QL-VALID-001");
+        qual.setIssueDate(LocalDate.now().minusDays(30));
+        qual.setExpiryDate(LocalDate.now().plusYears(1));
+        qual.setStatus("VALID");
+        qualificationRepository.save(qual);
+
+        PurchaseOrderRequest orderRequest = new PurchaseOrderRequest();
+        orderRequest.setPlanId(plan.getId());
+        orderRequest.setSupplierId(testSupplier.getId());
+        orderRequest.setWarehouseId(testWarehouse.getId());
+
+        OrderItemRequest item = new OrderItemRequest();
+        item.setProductId(testProduct.getId());
+        item.setQuantity(new BigDecimal("20"));
+        item.setUnitPrice(new BigDecimal("170.00"));
+        orderRequest.setItems(List.of(item));
+
+        PurchaseOrderResponse order = purchaseOrderService.create(orderRequest);
+        assertNotNull(order.getOrderNo());
+    }
+
+    @Test
     @DisplayName("采购计划 - 农时不足90天警告")
     void testPurchasePlanShortNotice() {
         PurchasePlanRequest request = new PurchasePlanRequest();

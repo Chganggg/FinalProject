@@ -21,8 +21,8 @@ public class CostController implements CostApi {
     }
 
     @Override
-    public ApiResult<CostAdjustmentResponse> adjust(Object request) {
-        return ApiResult.ok(costService.adjust((CostAdjustmentRequest) request));
+    public ApiResult<CostAdjustmentResponse> adjust(CostAdjustmentRequest request) {
+        return ApiResult.ok(costService.adjust(request));
     }
 
     @Override

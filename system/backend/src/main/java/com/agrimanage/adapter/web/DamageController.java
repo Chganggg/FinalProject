@@ -21,8 +21,8 @@ public class DamageController implements DamageApi {
     }
 
     @Override
-    public ApiResult<DamageResponse> create(Object request) {
-        return ApiResult.ok(damageService.create((DamageRequest) request));
+    public ApiResult<DamageResponse> create(DamageRequest request) {
+        return ApiResult.ok(damageService.create(request));
     }
 
     @Override
@@ -36,8 +36,8 @@ public class DamageController implements DamageApi {
     }
 
     @Override
-    public ApiResult<Void> dispose(Long id, Object request) {
-        damageService.dispose(id, (DisposeRequest) request);
+    public ApiResult<Void> dispose(Long id, DisposeRequest request) {
+        damageService.dispose(id, request);
         return ApiResult.ok(null);
     }
 }

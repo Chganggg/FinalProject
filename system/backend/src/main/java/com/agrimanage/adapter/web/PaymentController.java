@@ -20,8 +20,8 @@ public class PaymentController implements PaymentApi {
     }
 
     @Override
-    public ApiResult<PaymentResponse> create(Object request) {
-        return ApiResult.ok(paymentService.create((PaymentRequest) request));
+    public ApiResult<PaymentResponse> create(PaymentRequest request) {
+        return ApiResult.ok(paymentService.create(request));
     }
 
     @Override

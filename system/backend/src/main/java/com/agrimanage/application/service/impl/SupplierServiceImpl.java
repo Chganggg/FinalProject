@@ -204,6 +204,9 @@ public class SupplierServiceImpl implements SupplierService {
         resp.setBankName(supplier.getBankName());
         resp.setTaxId(supplier.getTaxId());
         resp.setIsActive(supplier.getIsActive());
+        resp.setQualifications(qualificationRepository.findBySupplierId(supplier.getId()).stream()
+                .map(this::toQualificationResponse)
+                .collect(Collectors.toList()));
         resp.setCreatedAt(supplier.getCreatedAt());
         return resp;
     }

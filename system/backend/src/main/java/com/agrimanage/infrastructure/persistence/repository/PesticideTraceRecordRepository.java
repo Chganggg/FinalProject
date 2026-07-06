@@ -5,7 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.List;
 
 @Repository
@@ -15,7 +15,10 @@ public interface PesticideTraceRecordRepository extends JpaRepository<PesticideT
 
     List<PesticideTraceRecordEntity> findByCustomerId(Long customerId);
 
-    List<PesticideTraceRecordEntity> findBySaleDateBetween(LocalDateTime start, LocalDateTime end);
+    List<PesticideTraceRecordEntity> findByBatchNoContainingIgnoreCaseOrCustomerNameContainingIgnoreCaseOrIdNumberContainingIgnoreCaseOrCooperativeCodeContainingIgnoreCase(
+            String batchNo, String customerName, String idNumber, String cooperativeCode);
+
+    List<PesticideTraceRecordEntity> findBySaleDateBetween(LocalDate start, LocalDate end);
 
     List<PesticideTraceRecordEntity> findByArchivedFalse();
 }

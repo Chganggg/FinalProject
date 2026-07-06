@@ -16,6 +16,7 @@ public class InspectionResponse {
         private Long id;
         private String inspectionNo;
         private Long orderId;
+        private String orderNo;
         private Long batchId;
         private String batchNo;
         private String inspector;

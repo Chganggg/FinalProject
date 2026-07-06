@@ -9,6 +9,8 @@ public interface ReceivableService {
 
     List<ReceivableAgingResponse> getAging();
 
+    List<ReceivableResponse> listAll();
+
     List<ReceivableResponse> getByCustomer(Long customerId);
 
     void freezeCredit(FreezeCreditRequest req);

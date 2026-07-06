@@ -1,30 +1,49 @@
 <div class="content-area">
-<h1 class="page-title">🔔 通知中心</h1>
-<div class="flex-between mb-16">
-  <div></div>
-  <button class="btn btn-outline" onclick="markAllRead()">📖 全部已读</button>
-</div>
-<div id="notificationList"></div>
+  <h1 class="page-title">通知中心</h1>
+  <div class="flex-between mb-16">
+    <div class="text-muted">已读通知会保留在列表中，仅更新状态标签。</div>
+    <button class="btn btn-outline" onclick="markAllRead()">全部已读</button>
+  </div>
+  <div id="notificationList"></div>
 </div>
 <script>
 async function loadNotifications() {
   try {
-    var data = await apiGet('/notifications', { limit: 50 });
+    var data = await apiGet('/notifications', { size: 50 });
     if (data && data.length) {
       document.getElementById('notificationList').innerHTML = data.map(function(n) {
-        var bg = n.read ? '' : 'background:#f0f9f0;';
-        return '<div class="card" style="' + bg + 'border-left:4px solid var(--' + (n.read ? 'border' : 'primary') + ');cursor:pointer" onclick="markRead(\'' + n.id + '\')"><div class="flex-between"><div><strong>' + n.title + '</strong></div>' + (n.read ? '' : '<span class="badge badge-info">未读</span>') + '</div><p class="text-sm mt-4">' + (n.content || n.message || '') + '</p><p class="text-sm text-muted mt-4">' + formatDateTime(n.createdAt) + '</p></div>';
+        var unread = !(n.read || n.isRead);
+        var bg = unread ? 'background:#f0f9f0;' : '';
+        var badge = unread ? '<span class="badge badge-info">未读</span>' : '<span class="badge">已读</span>';
+        return '<div class="card" style="' + bg + 'border-left:4px solid var(--' + (unread ? 'primary' : 'border') + ');cursor:pointer" onclick="markRead(' + n.id + ')">' +
+          '<div class="flex-between"><div><strong>' + (n.title || '-') + '</strong></div>' + badge + '</div>' +
+          '<p class="text-sm mt-4">' + (n.content || n.message || '') + '</p>' +
+          '<p class="text-sm text-muted mt-4">' + formatDateTime(n.createdAt) + '</p></div>';
       }).join('');
     } else {
-      document.getElementById('notificationList').innerHTML = '<div class="empty-state"><div class="empty-icon">🔔</div><p>暂无通知</p></div>';
+      document.getElementById('notificationList').innerHTML = '<div class="empty-state"><p>暂无通知</p></div>';
     }
+  } catch(e) {
+    document.getElementById('notificationList').innerHTML = '<div class="empty-state"><p>通知加载失败</p></div>';
+  }
+}
+
+async function markRead(id) {
+  try {
+    await apiPost('/notifications/read', { id: id });
+    await loadNotifications();
+    if (typeof updateNotificationBadge === 'function') updateNotificationBadge();
   } catch(e) {}
 }
-async function markRead(id) {
-  try { await apiPut('/notifications/' + id + '/read'); loadNotifications(); } catch(e) {}
-}
+
 async function markAllRead() {
-  try { await apiPut('/notifications/read-all'); showToast('已全部标记为已读', 'success'); loadNotifications(); } catch(e) {}
+  try {
+    await apiPost('/notifications/read-all');
+    showToast('已全部标记为已读', 'success');
+    await loadNotifications();
+    if (typeof updateNotificationBadge === 'function') updateNotificationBadge();
+  } catch(e) {}
 }
+
 loadNotifications();
 </script>

@@ -1,38 +1,20 @@
 <div class="content-area">
-<h1 class="page-title">📑 老板看板 / 报表导出</h1>
+<h1 class="page-title">老板看板 / 报表导出</h1>
 <div class="card" style="text-align:center">
   <div class="card-header"><h3>选择报表类型</h3></div>
   <div class="grid-3" style="margin-top:24px">
-    <button class="btn btn-primary btn-lg" onclick="exportReport('inventory')" style="flex-direction:column;padding:32px 16px;">
-      <span style="font-size:32px">📦</span>
-      <span>库存报表</span>
-    </button>
-    <button class="btn btn-success btn-lg" onclick="exportReport('sales')" style="flex-direction:column;padding:32px 16px;">
-      <span style="font-size:32px">💰</span>
-      <span>销售报表</span>
-    </button>
-    <button class="btn btn-info btn-lg" onclick="exportReport('finance')" style="flex-direction:column;padding:32px 16px;">
-      <span style="font-size:32px">💳</span>
-      <span>财务报表</span>
-    </button>
-    <button class="btn btn-warning btn-lg" onclick="exportReport('purchase')" style="flex-direction:column;padding:32px 16px;">
-      <span style="font-size:32px">🛒</span>
-      <span>采购报表</span>
-    </button>
-    <button class="btn btn-danger btn-lg" onclick="exportReport('pesticide')" style="flex-direction:column;padding:32px 16px;">
-      <span style="font-size:32px">🔍</span>
-      <span>农药流向报表</span>
-    </button>
-    <button class="btn btn-outline btn-lg" onclick="exportReport('audit')" style="flex-direction:column;padding:32px 16px;">
-      <span style="font-size:32px">📜</span>
-      <span>审计报表</span>
-    </button>
+    <button class="btn btn-primary btn-lg" onclick="exportReport('inventory')" style="flex-direction:column;padding:32px 16px;"><span>库存报表</span></button>
+    <button class="btn btn-success btn-lg" onclick="exportReport('sales')" style="flex-direction:column;padding:32px 16px;"><span>销售报表</span></button>
+    <button class="btn btn-info btn-lg" onclick="exportReport('finance')" style="flex-direction:column;padding:32px 16px;"><span>财务报表</span></button>
+    <button class="btn btn-warning btn-lg" onclick="exportReport('purchase')" style="flex-direction:column;padding:32px 16px;"><span>采购报表</span></button>
+    <button class="btn btn-danger btn-lg" onclick="exportReport('pesticide-trace')" style="flex-direction:column;padding:32px 16px;"><span>农药流向报表</span></button>
+    <button class="btn btn-outline btn-lg" onclick="exportReport('audit')" style="flex-direction:column;padding:32px 16px;"><span>审计报表</span></button>
   </div>
 </div>
 <div class="card mt-16">
-  <div class="card-header"><h3>导出格式选择</h3></div>
+  <div class="card-header"><h3>导出条件</h3></div>
   <div class="form-row" style="max-width:400px">
-    <div class="form-group"><label>导出格式</label><select id="exportFormat"><option value="EXCEL">Excel (.xlsx)</option><option value="PDF">PDF (.pdf)</option><option value="CSV">CSV (.csv)</option></select></div>
+    <div class="form-group"><label>导出格式</label><select id="exportFormat"><option value="CSV">CSV (.csv)</option></select></div>
   </div>
   <div class="form-row" style="max-width:500px">
     <div class="form-group"><label>开始日期</label><input type="date" id="reportStart"></div>
@@ -43,16 +25,18 @@
 </div>
 <script>
 async function exportReport(type) {
-  var format = document.getElementById('exportFormat').value;
   var start = document.getElementById('reportStart').value;
   var end = document.getElementById('reportEnd').value;
-  var typeNames = { inventory: '库存报表', sales: '销售报表', finance: '财务报表', purchase: '采购报表', pesticide: '农药流向报表', audit: '审计报表' };
+  var typeNames = { inventory: '库存报表', sales: '销售报表', finance: '财务报表', purchase: '采购报表', 'pesticide-trace': '农药流向报表', audit: '审计报表' };
+  var params = {};
+  if (start) params.startDate = start;
+  if (end) params.endDate = end;
   var el = document.getElementById('exportStatus');
-  el.innerHTML = '<div class="alert alert-info">正在生成' + (typeNames[type] || type) + ' (' + format + ')...</div>';
+  el.innerHTML = '<div class="alert alert-info">正在生成' + (typeNames[type] || type) + '...</div>';
   try {
-    await apiGet('/reports/' + type, { format: format, startDate: start || undefined, endDate: end || undefined });
-    el.innerHTML = '<div class="alert alert-success">✓ ' + (typeNames[type] || type) + '导出成功!</div>';
-    showToast('报表导出成功', 'success');
+    await apiDownload('/reports/' + type, params, type + '-report.csv');
+    el.innerHTML = '<div class="alert alert-success">' + (typeNames[type] || type) + '已开始下载</div>';
+    showToast('报表已开始下载', 'success');
   } catch(e) {
     el.innerHTML = '<div class="alert alert-danger">导出失败: ' + e.message + '</div>';
   }

@@ -7,7 +7,8 @@ import java.util.List;
 
 public interface AuditService {
 
-    PageResponse<AuditLogResponse> list(int page, int size, String username, LocalDateTime start, LocalDateTime end);
+    PageResponse<AuditLogResponse> list(int page, int size, String username, LocalDateTime start,
+                                        LocalDateTime end, String businessType);
 
     AuditLogResponse getById(Long id);
 

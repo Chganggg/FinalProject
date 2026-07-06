@@ -7,8 +7,11 @@ import com.agrimanage.infrastructure.persistence.entity.CustomerEntity;
 import com.agrimanage.infrastructure.persistence.entity.InventoryInboundEntity;
 import com.agrimanage.infrastructure.persistence.entity.InvoiceRecordEntity;
 import com.agrimanage.infrastructure.persistence.entity.PaymentRecordEntity;
+import com.agrimanage.infrastructure.persistence.entity.InventoryBatchEntity;
+import com.agrimanage.infrastructure.persistence.entity.ProductEntity;
 import com.agrimanage.infrastructure.persistence.entity.ProfitSnapshotEntity;
 import com.agrimanage.infrastructure.persistence.entity.PurchaseOrderEntity;
+import com.agrimanage.infrastructure.persistence.entity.SalesOrderItemEntity;
 import com.agrimanage.infrastructure.persistence.entity.SupplierEntity;
 import com.agrimanage.infrastructure.persistence.entity.ThreeWayMatchRecordEntity;
 import com.agrimanage.infrastructure.persistence.repository.AccountsPayableRepository;
@@ -17,8 +20,11 @@ import com.agrimanage.infrastructure.persistence.repository.CustomerRepository;
 import com.agrimanage.infrastructure.persistence.repository.InventoryInboundRepository;
 import com.agrimanage.infrastructure.persistence.repository.InvoiceRecordRepository;
 import com.agrimanage.infrastructure.persistence.repository.PaymentRecordRepository;
+import com.agrimanage.infrastructure.persistence.repository.InventoryBatchRepository;
+import com.agrimanage.infrastructure.persistence.repository.ProductRepository;
 import com.agrimanage.infrastructure.persistence.repository.ProfitSnapshotRepository;
 import com.agrimanage.infrastructure.persistence.repository.PurchaseOrderRepository;
+import com.agrimanage.infrastructure.persistence.repository.SalesOrderItemRepository;
 import com.agrimanage.infrastructure.persistence.repository.SupplierRepository;
 import com.agrimanage.infrastructure.persistence.repository.ThreeWayMatchRecordRepository;
 import com.agrimanage.interfaces.dto.FinanceDashboardResponse;
@@ -42,6 +48,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -68,6 +76,9 @@ public class FinanceServiceImpl implements FinanceService {
     private final PaymentRecordRepository paymentRecordRepository;
     private final SupplierRepository supplierRepository;
     private final CustomerRepository customerRepository;
+    private final SalesOrderItemRepository salesOrderItemRepository;
+    private final InventoryBatchRepository inventoryBatchRepository;
+    private final ProductRepository productRepository;
 
     /**
      * 创建发票
@@ -93,6 +104,14 @@ public class FinanceServiceImpl implements FinanceService {
 
         InvoiceRecordEntity saved = invoiceRecordRepository.save(invoice);
         return toInvoiceResponse(saved);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<InvoiceResponse> listInvoices() {
+        return invoiceRecordRepository.findAll().stream()
+                .map(this::toInvoiceResponse)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -347,6 +366,52 @@ public class FinanceServiceImpl implements FinanceService {
         response.setMaxMargin(maxMargin);
         response.setMinMargin(minMargin != null ? minMargin : BigDecimal.ZERO);
         return response;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> getProductProfit() {
+        Map<Long, Map<String, Object>> grouped = new LinkedHashMap<>();
+
+        for (SalesOrderItemEntity item : salesOrderItemRepository.findAll()) {
+            Long productId = item.getProductId();
+            if (productId == null) {
+                continue;
+            }
+            Map<String, Object> row = grouped.computeIfAbsent(productId, id -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("productId", id);
+                m.put("productName", productRepository.findById(id).map(ProductEntity::getName).orElse("产品" + id));
+                m.put("sales", BigDecimal.ZERO);
+                m.put("cost", BigDecimal.ZERO);
+                m.put("grossProfit", BigDecimal.ZERO);
+                m.put("grossMargin", BigDecimal.ZERO);
+                return m;
+            });
+
+            BigDecimal sales = item.getSubtotal() != null
+                    ? item.getSubtotal()
+                    : safe(item.getUnitPrice()).multiply(safe(item.getQuantity()));
+            BigDecimal unitCost = inventoryBatchRepository.findById(item.getBatchId() == null ? -1L : item.getBatchId())
+                    .map(InventoryBatchEntity::getUnitPrice)
+                    .orElse(safe(item.getUnitPrice()).multiply(new BigDecimal("0.78")));
+            BigDecimal cost = unitCost.multiply(safe(item.getQuantity()));
+
+            row.put("sales", ((BigDecimal) row.get("sales")).add(sales));
+            row.put("cost", ((BigDecimal) row.get("cost")).add(cost));
+            BigDecimal grossProfit = ((BigDecimal) row.get("sales")).subtract((BigDecimal) row.get("cost"));
+            row.put("grossProfit", grossProfit);
+            BigDecimal totalSales = (BigDecimal) row.get("sales");
+            row.put("grossMargin", totalSales.compareTo(BigDecimal.ZERO) > 0
+                    ? grossProfit.divide(totalSales, 4, RoundingMode.HALF_UP).multiply(new BigDecimal("100"))
+                    : BigDecimal.ZERO);
+        }
+
+        return new ArrayList<>(grouped.values());
+    }
+
+    private BigDecimal safe(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
     }
 
     /**

@@ -7,11 +7,11 @@ async function login(username, password) {
   });
   if (!res.ok) {
     const errData = await res.json().catch(() => ({}));
-    throw new Error(errData.message || errData.error || '登录失败，用户名或密码错误');
+    throw new Error(errData.message || errData.error || '登录失败，请检查用户名和密码');
   }
   const data = await res.json();
   const token = data.data?.token || data.token || data.accessToken || data.access_token;
-  if (!token) throw new Error('服务器未返回有效令牌');
+  if (!token) throw new Error('您的账号尚未分配职责，请联系管理员分配');
   localStorage.setItem('jwt_token', token);
   const userInfo = data.data || data.user || { username: data.username };
   localStorage.setItem('user_info', JSON.stringify(userInfo));
@@ -35,6 +35,10 @@ function checkAuth() {
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
     if (payload.exp && payload.exp * 1000 < Date.now()) {
+      logout();
+      return false;
+    }
+    if (!Array.isArray(payload.roles) || payload.roles.length === 0) {
       logout();
       return false;
     }

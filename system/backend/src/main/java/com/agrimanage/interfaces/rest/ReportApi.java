@@ -1,6 +1,6 @@
 package com.agrimanage.interfaces.rest;
 
-import com.agrimanage.interfaces.dto.ApiResult;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
@@ -8,20 +8,20 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public interface ReportApi {
 
     @GetMapping("/inventory")
-    ApiResult<Void> inventoryReport();
+    ResponseEntity<byte[]> inventoryReport();
 
     @GetMapping("/sales")
-    ApiResult<Void> salesReport();
+    ResponseEntity<byte[]> salesReport();
 
     @GetMapping("/finance")
-    ApiResult<Void> financeReport();
+    ResponseEntity<byte[]> financeReport();
 
     @GetMapping("/purchase")
-    ApiResult<Void> purchaseReport();
+    ResponseEntity<byte[]> purchaseReport();
 
     @GetMapping("/pesticide-trace")
-    ApiResult<Void> pesticideTraceReport();
+    ResponseEntity<byte[]> pesticideTraceReport();
 
     @GetMapping("/audit")
-    ApiResult<Void> auditReport();
+    ResponseEntity<byte[]> auditReport();
 }

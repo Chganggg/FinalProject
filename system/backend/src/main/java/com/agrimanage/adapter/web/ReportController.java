@@ -1,9 +1,10 @@
 package com.agrimanage.adapter.web;
 
-import com.agrimanage.interfaces.dto.ApiResult;
+import com.agrimanage.application.service.ReportDownloadService;
 import com.agrimanage.interfaces.rest.ReportApi;
 import com.agrimanage.interfaces.service.ReportService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -11,44 +12,45 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class ReportController implements ReportApi {
     private final ReportService reportService;
+    private final ReportDownloadService reportDownloadService;
 
     private String getCurrentUsername() {
         return SecurityContextHolder.getContext().getAuthentication().getName();
     }
 
     @Override
-    public ApiResult<Void> inventoryReport() {
+    public ResponseEntity<byte[]> inventoryReport() {
         reportService.reportInventory();
-        return ApiResult.ok(null);
+        return reportDownloadService.inventoryReport();
     }
 
     @Override
-    public ApiResult<Void> salesReport() {
+    public ResponseEntity<byte[]> salesReport() {
         reportService.reportSales();
-        return ApiResult.ok(null);
+        return reportDownloadService.salesReport();
     }
 
     @Override
-    public ApiResult<Void> financeReport() {
+    public ResponseEntity<byte[]> financeReport() {
         reportService.reportFinance();
-        return ApiResult.ok(null);
+        return reportDownloadService.financeReport();
     }
 
     @Override
-    public ApiResult<Void> purchaseReport() {
+    public ResponseEntity<byte[]> purchaseReport() {
         reportService.reportPurchase();
-        return ApiResult.ok(null);
+        return reportDownloadService.purchaseReport();
     }
 
     @Override
-    public ApiResult<Void> pesticideTraceReport() {
+    public ResponseEntity<byte[]> pesticideTraceReport() {
         reportService.reportPesticideTrace();
-        return ApiResult.ok(null);
+        return reportDownloadService.pesticideTraceReport();
     }
 
     @Override
-    public ApiResult<Void> auditReport() {
+    public ResponseEntity<byte[]> auditReport() {
         reportService.reportAudit();
-        return ApiResult.ok(null);
+        return reportDownloadService.auditLogs(null, null, null, null);
     }
 }

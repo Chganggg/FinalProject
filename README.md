@@ -89,7 +89,7 @@ cd system/frontend
 python -m http.server 8080
 ```
 
-登录凭据：`admin` / `admin123`（或其他角色账号如 `boss`, `sales01`, `whmanager`, `purchase01`, `finance01`）
+登录凭据：`admin` / `123456`（或其他角色账号如 `boss`, `sales01`, `whmanager`, `purchase01`, `finance01`，密码同为 `123456`）
 
 ### 2. Java 后端
 

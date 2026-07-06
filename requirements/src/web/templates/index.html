@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CrewAI 控制台 — A1/A2/A3/A4/A5/A6</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Microsoft YaHei',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh}
+.c{max-width:1400px;margin:0 auto;padding:14px}
+hdr{text-align:center;padding:16px 0 10px}
+hdr h1{font-size:20px;color:#f8fafc}hdr p{font-size:12px;color:#94a3b8;margin-top:2px}
+.stage-bar{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;justify-content:center}
+.stage-bar button{padding:8px 16px;border:none;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600}
+.btn-a1{background:#22c55e;color:#000}.btn-a2{background:#ef4444;color:#fff}.btn-a3{background:#f97316;color:#fff}.btn-a4{background:#8b5cf6;color:#fff}
+.btn-a5{background:#0891b2;color:#fff}.btn-a6{background:#16a34a;color:#fff}
+.btn-reset{background:#334155;color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.section{margin-bottom:16px}
+.section h2{font-size:15px;margin-bottom:8px;padding:6px 10px;border-radius:6px;display:inline-block}
+.section h2.a1{background:#166534;color:#22c55e}
+.section h2.a2{background:#450a0a;color:#ef4444}
+.section h2.a3{background:#431407;color:#f97316}
+.section h2.a4{background:#2e1065;color:#8b5cf6}
+.section h2.a5{background:#083344;color:#06b6d4}
+.section h2.a6{background:#052e16;color:#4ade80}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;align-items:start}
+.stage-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+.card{background:#1e293b;border-radius:10px;border:1px solid #334155;transition:all .3s;overflow:hidden}
+.card.running{border-color:#22c55e;box-shadow:0 0 12px rgba(34,197,94,.15)}
+.card.done{border-color:#3b82f6}.card.error{border-color:#ef4444}
+.ch{display:flex;align-items:center;padding:10px 14px;gap:10px;border-bottom:1px solid #1e293b}
+.av{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:700;color:#fff;flex-shrink:0}
+.ch h3{font-size:14px}.ch .sub{font-size:10px;color:#94a3b8}
+.st{font-size:10px;padding:2px 7px;border-radius:8px;margin-left:auto;white-space:nowrap}
+.st.idle{background:#334155;color:#94a3b8}.st.running{background:#14532d;color:#22c55e}
+.st.done{background:#1e3a5f;color:#3b82f6}.st.error{background:#450a0a;color:#ef4444}
+/* 轮次进度条 */
+.rounds-bar{display:flex;gap:4px;padding:6px 14px;background:#0f172a;align-items:center}
+.rounds-bar .r-dot{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;border:2px solid #334155;background:#1e293b;color:#64748b;transition:all .3s}
+.rounds-bar .r-dot.done{background:#22c55e;border-color:#22c55e;color:#000}
+.rounds-bar .r-dot.current{background:#3b82f6;border-color:#3b82f6;color:#fff;animation:pulse 1.5s infinite}
+.rounds-bar .r-line{flex:1;height:2px;background:#334155}
+.rounds-bar .r-line.done{background:#22c55e}
+.rounds-bar .r-info{margin-left:auto;font-size:10px;color:#94a3b8;white-space:nowrap}
+.cb{padding:10px 14px}
+.logs{max-height:180px;overflow-y:auto;font-size:11px;font-family:Consolas,monospace;color:#94a3b8;background:#0f172a;border-radius:4px;padding:8px;margin-bottom:8px;white-space:pre-wrap;line-height:1.5}
+.logs .ok{color:#22c55e}.logs .fail{color:#ef4444}
+.acts{display:flex;gap:4px;flex-wrap:wrap}
+.acts button{flex:1;min-width:50px;padding:5px 4px;border:none;border-radius:5px;cursor:pointer;font-size:10px;font-weight:600}
+.acts .run{background:#22c55e;color:#000}.acts .run:hover{background:#16a34a}
+.acts .run:disabled{background:#334155;color:#64748b;cursor:not-allowed}
+.acts .view{background:#334155;color:#e2e8f0}.acts .view:hover{background:#475569}
+.acts .rnd-btn{background:#1e3a5f;color:#93c5fd;font-size:9px}
+.acts .rnd-btn:hover{background:#2563eb;color:#fff}
+.acts .rnd-btn:disabled{background:#1e293b;color:#475569;cursor:not-allowed}
+.result-panel{display:none;margin-top:6px;max-height:300px;overflow-y:auto}
+.result-panel .seg{margin-bottom:6px;background:#0f172a;border-radius:6px;padding:8px;font-size:11px}
+.result-panel .seg h4{color:#3b82f6;margin-bottom:2px}
+.stage-card{background:#1e293b;border-radius:10px;border:1px solid #334155;padding:14px;transition:all .3s}
+.stage-card.running{border-color:#22c55e}.stage-card.done{border-color:#3b82f6}
+.stage-card h3{font-size:15px;margin-bottom:4px}
+.stage-card .info{font-size:11px;color:#94a3b8;margin-bottom:8px}
+footer{text-align:center;padding:14px;color:#475569;font-size:10px}
+.arrow{display:flex;align-items:center;justify-content:center;gap:6px;margin:8px 0;font-size:16px;color:#475569}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
+.round-badge{font-size:10px;padding:1px 6px;border-radius:4px;margin-right:4px;background:#1e3a5f;color:#93c5fd}
+</style>
+</head>
+<body>
+<div class="c">
+<hdr>
+<h1>CrewAI 多智能体控制台 v3</h1>
+<p>农资化肥经销管理系统 | A1(2轮×5-6题 精简全面) → A2(质量分析) → A3(UML) → A4(SRS) → A5(验证) → A6(基线)</p>
+</hdr>
+
+<div class="stage-bar">
+<button class="btn-a1" onclick="runAllA1()" id="btnA1">▶ A1 全部访谈 (2轮)</button>
+<button class="btn-a1" style="background:#16a34a;color:#fff" onclick="runAllA1Round(1)">R1 模块全面访谈</button>
+<button class="btn-a1" style="background:#16a34a;color:#fff" onclick="runAllA1Round(2)">R2 异常深挖补缺</button>
+<button class="btn-a2" onclick="runStage('A2')" id="btnA2">A2 质量分析</button>
+<button class="btn-a3" onclick="runStage('A3')" id="btnA3">A3 UML建模</button>
+<button class="btn-a4" onclick="runStage('A4')" id="btnA4">A4 SRS生成</button>
+<button class="btn-a5" onclick="runStage('A5')" id="btnA5">A5 验证</button>
+<button class="btn-a6" onclick="runStage('A6')" id="btnA6">A6 基线</button>
+<button class="btn-reset" onclick="resetAll()">重置</button>
+<span style="color:#64748b;font-size:11px;align-self:center" id="msg"></span>
+</div>
+
+<!-- 流程引导提示条 -->
+<div id="flowGuide" style="background:linear-gradient(90deg,#1e3a5f,#1a365d);border-radius:10px;padding:12px 16px;margin-bottom:14px;border:1px solid #2c5282;display:flex;align-items:center;gap:12px">
+<div id="flowIcon" style="font-size:24px">📋</div>
+<div id="flowText" style="flex:1;font-size:13px;color:#bee3f8;line-height:1.5">加载流程状态中...</div>
+<div id="flowNext" style="flex-shrink:0"></div>
+</div>
+
+<div class="section">
+<h2 class="a1">A1 需求获取 — 精简全面访谈 (v3.1) · 每涉众 2轮×5-6题 = 10-12题 (每题覆盖完整功能模块)</h2>
+<div class="grid" id="gridA1"></div>
+</div>
+
+<div class="arrow">A1输出 → A2读取 → A3读取 → A4读取</div>
+
+<div class="section">
+<h2 class="a2">A2 需求质量分析</h2>
+<div class="stage-grid" id="gridA2"></div>
+</div>
+
+<div class="section">
+<h2 class="a3">A3 UML建模</h2>
+<div class="stage-grid" id="gridA3"></div>
+</div>
+
+<div class="section">
+<h2 class="a4">A4 SRS生成</h2>
+<div class="stage-grid" id="gridA4"></div>
+</div>
+
+<div class="arrow">A4 SRS → A5 验证 → CCB 确认 → A6 基线</div>
+
+<div class="section">
+<h2 class="a5">A5 需求验证</h2>
+<div class="stage-grid" id="gridA5"></div>
+
+<div id="ccbPanel" style="display:none;background:#1e293b;border-radius:10px;padding:14px;border:1px solid #f59e0b;margin-top:10px">
+<div style="font-size:14px;font-weight:600;color:#f59e0b;margin-bottom:8px">CCB 人工确认（阶段三子阶段2）</div>
+<div id="ccbStatus" style="margin-bottom:10px;color:#22c55e;font-size:12px">状态: A5验证已通过，等待CCB人工确认</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+<button onclick="ccbDecide('approved')" style="background:#16a34a;color:#fff;padding:8px 16px;border:none;border-radius:6px;cursor:pointer;font-weight:600">确认通过 → A6</button>
+<button onclick="ccbDecide('reject_acquisition')" style="background:#dc2626;color:#fff;padding:8px 16px;border:none;border-radius:6px;cursor:pointer">退回需求获取(A1)</button>
+<button onclick="ccbDecide('reject_analysis')" style="background:#ea580c;color:#fff;padding:8px 16px;border:none;border-radius:6px;cursor:pointer">退回需求分析(A2-A4)</button>
+</div>
+<input id="ccbReason" placeholder="决策原因（可选）" style="width:100%;padding:6px;background:#0f172a;border:1px solid #334155;color:#e2e8f0;border-radius:4px">
+</div>
+<div id="ccbPlaceholder" style="background:#1e293b;border-radius:8px;padding:12px;margin-top:10px;font-size:12px;color:#64748b;border:1px dashed #334155;text-align:center">
+🔒 CCB 人工确认面板将在 A5 需求验证完成并通过后显示
+</div>
+</div>
+
+<div class="section">
+<h2 class="a6">A6 基线创立</h2>
+<div id="a6ReadyHint" style="background:#1e293b;border-radius:8px;padding:10px 14px;margin-bottom:8px;font-size:12px;color:#94a3b8;border:1px solid #334155">A6 状态: 等待CCB确认通过</div>
+<div class="stage-grid" id="gridA6"></div>
+</div>
+
+<footer>A1(多轮访谈) → A2(质量分析) → A3(UML建模) → A4(SRS生成) → A5(验证) → A6(基线) | http://127.0.0.1:5002</footer>
+</div>
+
+<script>
+const A1 = {{ a1_json|safe }};
+const STAGES = {{ stages_json|safe }};
+
+function buildRoundsBar(name){
+  return '<div class="rounds-bar" id="rbar-'+name+'">'
+    +'<span style="font-size:9px;color:#64748b">R1</span><div class="r-dot" id="rd1-'+name+'">1</div>'
+    +'<div class="r-line" id="rl1-'+name+'"></div>'
+    +'<span style="font-size:9px;color:#64748b">R2</span><div class="r-dot" id="rd2-'+name+'">2</div>'
+    +'<span class="r-info" id="rinfo-'+name+'">0/2轮</span>'
+    +'</div>';
+}
+
+function cardA1(name,m){return`
+<div class="card" id="card-${name}" style="align-self:start">
+<div class="ch"><div class="av" style="background:${m.color}">${m.icon}</div>
+<div><h3>${m.title}</h3><div class="sub">${m.target}</div></div>
+<span class="st idle" id="st-${name}">就绪</span></div>
+${buildRoundsBar(name)}
+<div class="cb">
+<div class="logs" id="log-${name}">等待运行... (v3.1 精简全面: 2轮×5-6题, 每题覆盖完整模块)</div>
+<div class="acts">
+<button class="run" id="run-${name}" onclick="runOne('${name}')">▶ 全2轮</button>
+<button class="rnd-btn" onclick="runRound('${name}',1)">R1模块</button>
+<button class="rnd-btn" onclick="runRound('${name}',2)">R2深挖</button>
+<button class="view" onclick="viewRes('${name}')">结果</button>
+<a href="/chat/${name}" style="display:block;text-align:center;background:#0891b2;color:#fff;padding:5px;border-radius:5px;text-decoration:none;font-size:10px;font-weight:600;margin-top:3px">💬 聊天</a>
+</div>
+<div class="result-panel" id="res-${name}"></div>
+</div></div>`}
+
+function cardStage(name,m){return`
+<div class="stage-card" id="card-${name}">
+<h3>${m.title} <span class="st idle" id="st-${name}">就绪</span></h3>
+<div class="info">${m.target}</div>
+<div class="logs" id="log-${name}" style="max-height:200px">等待运行...</div>
+<div class="acts" style="margin-top:6px">
+<button class="run" id="run-${name}" onclick="runOne('${name}')">运行 ${name}</button>
+<button class="view" onclick="viewRes('${name}')">结果</button>
+</div>
+<div class="result-panel" id="res-${name}"></div>
+</div>`}
+
+function buildAll(){
+  document.getElementById('gridA1').innerHTML = Object.entries(A1).map(([n,m])=>cardA1(n,m)).join('');
+  document.getElementById('gridA2').innerHTML = cardStage('A2',STAGES['A2']);
+  document.getElementById('gridA3').innerHTML = cardStage('A3',STAGES['A3']);
+  document.getElementById('gridA4').innerHTML = cardStage('A4',STAGES['A4']);
+  document.getElementById('gridA5').innerHTML = cardStage('A5',STAGES['A5']);
+  document.getElementById('gridA6').innerHTML = cardStage('A6',STAGES['A6']);
+}
+
+(async function loadInit(){
+  if(!sessionStorage.getItem('kb_visited')){
+    try{ await fetch('/api/reset',{method:'POST'}); }catch(e){}
+    sessionStorage.setItem('kb_visited','1');
+  }
+  buildAll();
+  startPoll();
+})();
+
+let timer=null;
+var keepPolling=false;
+function startPoll(){if(!timer){timer=setInterval(fetchStatus,2000);fetchStatus();}}
+function stopPoll(){clearInterval(timer);timer=null;}
+
+function updateRoundsBar(name, rounds){
+  if(!rounds) return;
+  const cur = rounds.current||0;
+  const total = rounds.total||2;
+  const data = rounds.rounds_data||{};
+  document.getElementById('rinfo-'+name).textContent = cur+'/'+total+'轮';
+  for(let r=1; r<=2; r++){
+    const dot = document.getElementById('rd'+r+'-'+name);
+    const line = document.getElementById('rl'+r+'-'+name);
+    if(!dot) continue;
+    dot.className = 'r-dot';
+    if(data[r]){ dot.className = 'r-dot done'; dot.textContent = '✓'; }
+    else if(r === cur+1){ dot.className = 'r-dot current'; }
+    if(line && data[r]) line.className = 'r-line done';
+  }
+}
+
+async function fetchStatus(){
+  try{
+    const r=await fetch('/api/agents');const d=await r.json();
+    let running=false;
+    for(const[n,i] of Object.entries(d)){
+      const st=document.getElementById('st-'+n);if(!st)continue;
+      st.className='st '+i.status;
+      st.textContent={idle:'就绪',running:'运行中',done:'完成',error:'出错'}[i.status]||i.status;
+      const card=document.getElementById('card-'+n);
+      if(card)card.className=(n in A1?'card ':'stage-card ')+i.status;
+      const run=document.getElementById('run-'+n);
+      if(run){run.disabled=i.status==='running';run.textContent=i.status==='done'?'重跑全2轮':(i.status==='running'?'运行中...':'▶ 全2轮');}
+      const log=document.getElementById('log-'+n);
+      if(log&&i.logs&&i.logs.length){
+        log.innerHTML=i.logs.slice(-20).map(l=>l.includes('OK')||l.includes('完成')?'<span class="ok">'+esc(l)+'</span>':l.includes('FAIL')||l.includes('ERROR')?'<span class="fail">'+esc(l)+'</span>':esc(l)).join('\n');
+        if(i.results_count>0){const ok=i.ok_count||0;log.innerHTML+='\n<span class="'+(i.results_count-ok>0?'fail':'ok')+'">>> '+ok+'/'+i.results_count+' OK</span>';}
+      }
+      // 更新轮次进度条
+      if(n in A1 && i.rounds){
+        updateRoundsBar(n, i.rounds);
+      }
+      if(i.status==='running')running=true;
+    }
+    // CCB
+    const a5Status = d['A5'] ? d['A5'].status : 'idle';
+    const ccbPanel = document.getElementById('ccbPanel');
+    const ccbPlaceholder = document.getElementById('ccbPlaceholder');
+    if(ccbPanel && ccbPlaceholder){
+      if(a5Status==='done'){ updateCCBPanel(); }
+      else if(a5Status==='running'){ ccbPanel.style.display='none';ccbPlaceholder.style.display='block';ccbPlaceholder.textContent='⏳ A5 验证进行中...';ccbPlaceholder.style.color='#f59e0b'; }
+      else if(a5Status==='error'){ ccbPanel.style.display='none';ccbPlaceholder.style.display='block';ccbPlaceholder.textContent='❌ A5 验证出错';ccbPlaceholder.style.color='#ef4444'; }
+      else { ccbPanel.style.display='none';ccbPlaceholder.style.display='block';ccbPlaceholder.textContent='🔒 CCB 面板将在 A5 验证通过后显示';ccbPlaceholder.style.color='#64748b'; }
+    }
+    updateFlowGuide(d);
+    if(!running && !keepPolling)stopPoll();
+  }catch(e){}
+}
+
+var a2FailedStakeholders = [];
+
+async function updateFlowGuide(d){
+  const el=document.getElementById('flowText'), icon=document.getElementById('flowIcon'), next=document.getElementById('flowNext');
+  if(!el) return;
+  const st=(n)=> d[n]? d[n].status : 'idle';
+  const a1Done=Object.keys(A1).every(n=>st(n)==='done');
+  const a1AnyDone=Object.keys(A1).some(n=>st(n)==='done');
+  const a2Done=st('A2')==='done', a3Done=st('A3')==='done', a4Done=st('A4')==='done';
+  const a5Done=st('A5')==='done', a6Done=st('A6')==='done';
+  const isRunning=Object.keys(A1).some(n=>st(n)==='running')||['A2','A3','A4','A5','A6'].some(n=>st(n)==='running');
+  const a1Running=Object.keys(A1).filter(n=>st(n)==='running');
+  const a1DoneCount=Object.keys(A1).filter(n=>st(n)==='done').length;
+  const a1RoundsDone = Object.keys(A1).reduce((sum,n)=>sum+(d[n]&&d[n].rounds?d[n].rounds.current:0),0);
+
+  if(isRunning){
+    if(a1Running.length>0){
+      icon.textContent='🔄';
+      el.innerHTML='<b>第①步：多轮需求获取（进行中 '+a1DoneCount+'/5 完成, 累计'+a1RoundsDone+'轮）</b> —— 正在访谈「'+a1Running.join('、')+'」';
+    } else {
+      const sn=['A2','A3','A4','A5','A6'].filter(n=>st(n)==='running')[0]||'';
+      const snames={A2:'需求质量分析',A3:'UML建模',A4:'SRS生成',A5:'需求验证',A6:'基线创立'};
+      icon.textContent='⏳';el.innerHTML='<b>'+sn+' '+snames[sn]+'（进行中）</b>';
+    }
+  } else if(!a1AnyDone){
+    icon.textContent='📋';
+    el.innerHTML='<b>第①步：精简全面需求获取</b> —— 5涉众各2轮共10-12题，每题覆盖完整功能模块。推荐先R1';
+    next.innerHTML='<button onclick="runAllA1Round(1)" style="background:#22c55e;color:#000;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:700">▶ 一键R1模块全面访谈 (5涉众并发)</button>';
+  } else if(!a1Done){
+    icon.textContent='📋';
+    const totalRounds = Object.keys(A1).reduce((sum,n)=>sum+(d[n]&&d[n].rounds?d[n].rounds.current:0),0);
+    el.innerHTML='<b>第①步：需求获取（'+a1DoneCount+'/5完成, '+totalRounds+'轮）</b> —— 继续运行剩余涉众或下一轮';
+  } else if(!a2Done){
+    icon.textContent='🔍';
+    el.innerHTML='<b>第②步：需求质量分析</b> —— 5涉众多轮访谈完成（共'+Object.values(d).filter(v=>v.results_count).reduce((s,v)=>s+v.results_count,0)+'个QA），请运行A2六维检测';
+    next.innerHTML='<button onclick="runStage(\'A2\')" style="background:#ef4444;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:700">▶ 运行A2</button>';
+  } else if(a2Done){
+    fetchA2Result().then(a2Data=>{
+      if(a2Data && a2Data.overall_pass===false && a2Data.needs_rollback){
+        a2FailedStakeholders=a2Data.failed_stakeholders||[];
+        icon.textContent='⚠️';
+        let failHtml='<b style="color:#fca5a5">⚠️ A2检测不通过！</b> 需回退: '+a2FailedStakeholders.join(', ')+'<br>';
+        const detail=a2Data.failed_detail||{};
+        for(const fn of a2FailedStakeholders){
+          const det=detail[fn]||{};
+          failHtml+='<span style="color:#fbbf24;font-size:10px">'+fn+'('+det.count+'个问题:'+((det.types||[]).join('/'))+')</span> ';
+        }
+        el.innerHTML=failHtml;
+        if(a2FailedStakeholders.length>0){
+          next.innerHTML='<button onclick="rollbackAllA1FromGuide()" style="background:#dc2626;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:700">🔄 一键回退全部('+a2FailedStakeholders.length+')</button>';
+        }
+      } else if(!a3Done){
+        icon.textContent='📐';el.innerHTML='<b>第③步：UML建模</b> —— A2通过，请运行A3';
+        next.innerHTML='<button onclick="runStage(\'A3\')" style="background:#f97316;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:700">▶ 运行A3</button>';
+      } else if(!a4Done){
+        icon.textContent='📝';el.innerHTML='<b>第④步：SRS生成</b>';
+        next.innerHTML='<button onclick="runStage(\'A4\')" style="background:#8b5cf6;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:700">▶ 运行A4</button>';
+      } else if(!a5Done){
+        icon.textContent='✅';el.innerHTML='<b>第⑤步：需求验证</b>';
+        next.innerHTML='<button onclick="runStage(\'A5\')" style="background:#0891b2;color:#fff;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-weight:700">▶ 运行A5</button>';
+      } else if(a5Done && !a6Done){
+        icon.textContent='🔒';el.innerHTML='<b>第⑥步：CCB确认 → A6基线</b>';
+      } else if(a6Done){
+        icon.textContent='🎉';el.innerHTML='<b>全部完成！</b> —— 正式基线已创立';
+      }
+    });
+    return;  // async, don't set next yet
+  }
+  icon.textContent=icon.textContent||'📋';
+}
+
+async function fetchA2Result(){
+  try{ const r=await fetch('/api/results/A2');const d=await r.json();
+    if(d.results && d.results.length>0) return d.results[0]; }catch(e){}
+  return null;
+}
+
+async function rollbackAllA1FromGuide(){
+  if(a2FailedStakeholders.length===0){alert('无可回退的涉众');return;}
+  document.getElementById('msg').textContent='并发回退: '+a2FailedStakeholders.length+' 个涉众...';
+  keepPolling=true;startPoll();
+  const promises=a2FailedStakeholders.map(fn=>new Promise(async resolve=>{
+    try{ await fetch('/api/rollback-a1/'+fn,{method:'POST'}); }catch(e){}
+    await fetch('/api/run-rollback-a1/'+fn,{method:'POST'});
+    let wait=0;
+    while(wait<120){ await new Promise(r=>setTimeout(r,2000));wait++;
+      const rs=await fetch('/api/agents');const rd=await rs.json();
+      if(rd[fn] && rd[fn].status!=='running') break; }
+    resolve();
+  }));
+  await Promise.all(promises);
+  keepPolling=false;
+  document.getElementById('msg').textContent='A2回退完成，请重跑A2';
+  fetchStatus();
+}
+
+async function runOne(name){
+  document.getElementById('msg').textContent='启动 '+name+' (多轮访谈)...';
+  try{const r=await fetch('/api/run/'+name,{method:'POST'});const d=await r.json();
+    document.getElementById('msg').textContent=d.error||(name+' 已启动');startPoll();}
+  catch(e){document.getElementById('msg').textContent='失败: '+e.message;}
+}
+
+async function runRound(name, roundNum){
+  document.getElementById('msg').textContent='启动 '+name+' R'+roundNum+'...';
+  keepPolling=true;startPoll();
+  try{await fetch('/api/run-round/'+name+'/'+roundNum,{method:'POST'});}
+  catch(e){document.getElementById('msg').textContent='失败: '+e.message;}
+  let wait=0;
+  while(wait<120){ await new Promise(r=>setTimeout(r,2000));wait++;
+    const rs=await fetch('/api/agents');const rd=await rs.json();
+    if(rd[name] && rd[name].status!=='running') break;
+  }
+  keepPolling=false;
+  document.getElementById('msg').textContent=name+' R'+roundNum+' 完成';
+  fetchStatus();
+}
+
+async function runAllA1(){
+  document.getElementById('btnA1').disabled=true;
+  document.getElementById('msg').textContent='并发运行全部A1多轮访谈 (4轮×5涉众)...';
+  keepPolling=true;startPoll();
+  try{await fetch('/api/run-all-a1',{method:'POST'});}catch(e){}
+  let wait=0;
+  while(wait<600){ await new Promise(r=>setTimeout(r,3000));wait++;
+    const rs=await fetch('/api/agents');const rd=await rs.json();
+    const allDone=Object.keys(A1).every(n=>rd[n]&&rd[n].status==='done');
+    const anyRunning=Object.keys(A1).some(n=>rd[n]&&rd[n].status==='running');
+    const doneCount=Object.keys(A1).filter(n=>rd[n]&&rd[n].status==='done').length;
+    const totalQA=Object.keys(A1).reduce((s,n)=>s+(rd[n]?rd[n].results_count:0),0);
+    document.getElementById('msg').textContent='A1多轮访谈: '+doneCount+'/5完成, '+totalQA+'题...';
+    if(allDone || (!anyRunning && doneCount===5)) break;
+  }
+  keepPolling=false;
+  document.getElementById('btnA1').disabled=false;
+  document.getElementById('msg').textContent='A1全部完成！请运行A2';
+  fetchStatus();
+}
+
+async function runAllA1Round(roundNum){
+  document.getElementById('msg').textContent='并发运行全部A1 Round '+roundNum+'...';
+  keepPolling=true;startPoll();
+  try{await fetch('/api/run-all-a1-round/'+roundNum,{method:'POST'});}catch(e){}
+  let wait=0;
+  while(wait<300){ await new Promise(r=>setTimeout(r,2000));wait++;
+    const rs=await fetch('/api/agents');const rd=await rs.json();
+    const allDone=Object.keys(A1).every(n=>rd[n]&&rd[n].rounds&&rd[n].rounds.current>=roundNum);
+    const anyRunning=Object.keys(A1).some(n=>rd[n]&&rd[n].status==='running');
+    if(allDone || (!anyRunning && wait>5)) break;
+  }
+  keepPolling=false;
+  document.getElementById('msg').textContent='A1 R'+roundNum+' 全部完成';
+  fetchStatus();
+}
+
+async function runStage(s){
+  document.getElementById('msg').textContent='启动 '+s;
+  try{const r=await fetch('/api/run/'+s,{method:'POST'});const d=await r.json();
+    document.getElementById('msg').textContent=d.error||(s+' 已启动');startPoll();}
+  catch(e){document.getElementById('msg').textContent='失败: '+e.message;}
+}
+
+async function viewRes(name){
+  const p=document.getElementById('res-'+name);if(p.style.display==='block'){p.style.display='none';return;}
+  try{
+    if(name==='A3'){
+      const r=await fetch('/api/results/A3');const d=await r.json();
+      if(d.status!=='done'||!d.results||!d.results.length){
+        p.innerHTML='<div class="seg" style="text-align:center;color:#94a3b8">A3尚未运行</div>';p.style.display='block';return;
+      }
+      p.innerHTML=d.results.map(di=>`
+        <div class="seg">
+          <h4>${esc(di.name||di.file)} <span style="color:#22c55e">[SVG]</span></h4>
+          <div style="text-align:center;background:#fff;border-radius:4px;padding:8px;margin:4px 0;max-height:300px;overflow:auto"><img src="${di.svg_url}" style="max-width:100%" onerror="this.parentNode.innerHTML='<span style=color:#ef4444>加载失败</span>'"></div>
+          <details style="margin-top:4px"><summary style="cursor:pointer;color:#94a3b8;font-size:11px">PlantUML源码</summary>
+          <pre style="font-size:10px;background:#0f172a;padding:6px;border-radius:4px;max-height:200px;overflow:auto;margin-top:4px" id="puml-${di.file}">加载中...</pre></details>
+        </div>`).join('');
+      for(const di of d.results){
+        if(di.puml_url){fetch(di.puml_url).then(r=>r.json()).then(j=>{const el=document.getElementById('puml-'+di.file);if(el)el.textContent=j.code||'';});}
+      }
+      p.style.display='block';return;
+    }
+    const r=await fetch('/api/results/'+name);const d=await r.json();
+    if(!d.results||!d.results.length){p.innerHTML='<div class="seg">暂无结果</div>';p.style.display='block';return;}
+    // A2特殊处理
+    if(name==='A2'){
+      const a2res=d.results[0]||{};
+      if(a2res.overall_pass===true){
+        p.innerHTML='<div class="seg" style="border-left:3px solid #22c55e"><h4 style="color:#22c55e">✅ 全部通过</h4><div>5个涉众需求均通过六维检测，可进入A3建模。</div></div>';
+      } else if(a2res.needs_rollback){
+        const failed=a2res.failed_stakeholders||[], detail=a2res.failed_detail||{};
+        let html='<div class="seg" style="border-left:3px solid #ef4444;background:#2a0f0f"><h4 style="color:#ef4444">⚠️ 检测不通过</h4>';
+        for(const fn of failed){
+          const det=detail[fn]||{}, probs=det.problems||[];
+          html+=`<div style="background:#1a0a0a;border-radius:6px;padding:8px;margin:6px 0;border:1px solid #7f1d1d">`;
+          html+=`<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span style="color:#fca5a5;font-weight:600">${fn}（${det.count||0}个问题）</span>`;
+          html+=`<button onclick="rollbackA1('${fn}')" style="background:#dc2626;color:#fff;border:none;padding:4px 10px;border-radius:4px;cursor:pointer;font-weight:600;font-size:10px">🔄 重跑A1</button></div>`;
+          if(probs.length){html+='<table style="width:100%;font-size:10px"><tr style="color:#94a3b8"><td>类型</td><td>问题</td><td>方向</td></tr>'+probs.slice(0,3).map(p=>'<tr><td style="color:#fbbf24">'+esc(p.type)+'</td><td>'+esc(p.description)+'</td><td style="color:#86efac">'+esc(p.suggestion)+'</td></tr>').join('')+'</table>';}
+          html+=`</div>`;
+        }
+        html+='<div style="margin-top:6px">✅ 通过: '+(a2res.passed_stakeholders||[]).join(', ')+'</div>';
+        html+='<button onclick="a2FailedStakeholders='+JSON.stringify(failed).replace(/"/g,'&quot;')+';rollbackAllA1FromGuide()" style="background:#dc2626;color:#fff;border:none;padding:8px;border-radius:6px;cursor:pointer;font-weight:700;width:100%;margin-top:8px">🔄 一键回退全部</button>';
+        html+='</div>';p.innerHTML=html;
+      } else {p.innerHTML='<div class="seg">'+esc(a2res.output||'无')+'</div>';}
+      p.style.display='block';return;
+    }
+    // A1等：按轮次分组显示
+    if(name in A1){
+      const byRound={};
+      for(const r of d.results){
+        const rn=r.round||0;
+        if(!byRound[rn])byRound[rn]={name:r.round_name||('第'+rn+'轮'),items:[]};
+        byRound[rn].items.push(r);
+      }
+      let html='';
+      for(const [rn,grp] of Object.entries(byRound).sort((a,b)=>a[0]-b[0])){
+        html+='<div class="seg" style="border-left:3px solid '+(grp.name.includes('覆盖')?'#22c55e':grp.name.includes('深挖')?'#3b82f6':grp.name.includes('异常')?'#f59e0b':'#8b5cf6')+'">';
+        html+='<h4>'+esc(grp.name)+' ('+grp.items.length+'题)</h4>';
+        for(const it of grp.items){
+          html+='<div style="margin-top:4px;font-size:10px"><span style="color:#63b3ed">Q: '+esc((it.q||'').substring(0,200))+'</span></div>';
+          html+='<div style="color:#94a3b8;font-size:10px;max-height:80px;overflow:hidden">A: '+esc((it.a||'').substring(0,300))+'</div>';
+        }
+        html+='</div>';
+      }
+      p.innerHTML=html||'<div class="seg">暂无</div>';
+    } else {
+      p.innerHTML=d.results.map((r,i)=>{
+        const outText=r.output?'<div style="color:#cbd5e0;font-size:11px">'+esc(r.output.substring(0,1000))+'</div>':'';
+        return '<div class="seg" style="border-left:3px solid '+(r.ok===false?'#ef4444':'#3b82f6')+'">'+outText+'</div>';
+      }).join('');
+    }
+    p.style.display='block';
+  }catch(e){}
+}
+
+async function rollbackA1(stakeholder){
+  document.getElementById('msg').textContent='回退A1: '+stakeholder;
+  try{await fetch('/api/rollback-a1/'+stakeholder,{method:'POST'});}catch(e){}
+  await fetch('/api/run-rollback-a1/'+stakeholder,{method:'POST'});
+  document.getElementById('msg').textContent=stakeholder+' 回退运行中...';
+  document.getElementById('res-A2').style.display='none';
+  startPoll();
+}
+
+async function resetAll(){await fetch('/api/reset',{method:'POST'});buildAll();stopPoll();document.getElementById('msg').textContent='已重置';}
+
+async function ccbDecide(decision){
+  const reason=document.getElementById('ccbReason').value||'';
+  try{const r=await fetch('/api/ccb-decide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision,reason})});const d=await r.json();
+    document.getElementById('msg').textContent=d.message||'CCB已决策';updateCCB();}catch(e){}
+}
+
+async function updateCCB(){
+  try{const r=await fetch('/api/ccb-status');const d=await r.json();
+    const el=document.getElementById('ccbStatus'), hint=document.getElementById('a6ReadyHint');
+    if(!d.verified){el.textContent='A5尚未验证';el.style.color='#94a3b8';hint.textContent='A6: 等待A5';}
+    else if(d.awaiting_ccb){el.textContent='A5通过，请CCB决策';el.style.color='#f59e0b';hint.textContent='A6: 等待CCB确认';hint.style.borderColor='#f59e0b';hint.style.color='#f59e0b';}
+    else if(d.ccb_decision==='approved'){el.textContent='CCB已通过 ('+(d.decided_at||'')+')';el.style.color='#22c55e';hint.innerHTML='A6: <b style="color:#22c55e">已就绪</b>';hint.style.borderColor='#22c55e';hint.style.color='#22c55e';}
+    else if(d.ccb_decision==='reject_acquisition'){el.textContent='CCB退回需求获取';el.style.color='#ef4444';hint.textContent='A6: 已退回';}
+    else if(d.ccb_decision==='reject_analysis'){el.textContent='CCB退回分析';el.style.color='#f97316';hint.textContent='A6: 已退回';}
+  }catch(e){}
+}
+
+async function updateCCBPanel(){
+  const ccbPanel=document.getElementById('ccbPanel'), ccbPlaceholder=document.getElementById('ccbPlaceholder');
+  if(!ccbPanel||!ccbPlaceholder) return;
+  try{const r=await fetch('/api/a5-result');const d=await r.json();
+    if(d.overall_pass===true){ccbPanel.style.display='block';ccbPlaceholder.style.display='none';updateCCB();}
+    else{ccbPanel.style.display='none';ccbPlaceholder.style.display='block';
+      ccbPlaceholder.textContent=d.overall_pass===false?'⚠️ A5未通过':'🔒 等待A5验证';ccbPlaceholder.style.color=d.overall_pass===false?'#ef4444':'#64748b';}
+  }catch(e){}
+}
+
+function esc(s){const d=document.createElement('div');d.textContent=s||'';return d.innerHTML;}
+
+startPoll();setInterval(updateCCB,3000);updateCCB();
+</script>
+</body>
+</html>

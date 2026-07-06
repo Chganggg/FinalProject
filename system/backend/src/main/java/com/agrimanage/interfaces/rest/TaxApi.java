@@ -2,6 +2,7 @@ package com.agrimanage.interfaces.rest;
 
 import com.agrimanage.interfaces.dto.ApiResult;
 import com.agrimanage.interfaces.dto.TaxRuleResponse;
+import com.agrimanage.interfaces.dto.TaxValidationRequest;
 import com.agrimanage.interfaces.dto.TaxValidationResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -15,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public interface TaxApi {
 
     @PostMapping("/validate")
-    ApiResult<TaxValidationResponse> validate(@Valid @RequestBody Object request);
+    ApiResult<TaxValidationResponse> validate(@Valid @RequestBody TaxValidationRequest request);
 
     @GetMapping("/product/{productId}")
     ApiResult<TaxRuleResponse> getByProduct(@PathVariable @NotNull Long productId);

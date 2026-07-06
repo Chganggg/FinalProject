@@ -1,7 +1,9 @@
 package com.agrimanage.interfaces.rest;
 
 import com.agrimanage.interfaces.dto.ApiResult;
+import com.agrimanage.interfaces.dto.DamageRequest;
 import com.agrimanage.interfaces.dto.DamageResponse;
+import com.agrimanage.interfaces.dto.DisposeRequest;
 import com.agrimanage.interfaces.dto.PageResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -16,7 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 public interface DamageApi {
 
     @PostMapping
-    ApiResult<DamageResponse> create(@Valid @RequestBody Object request);
+    ApiResult<DamageResponse> create(@Valid @RequestBody DamageRequest request);
 
     @GetMapping
     ApiResult<PageResponse<DamageResponse>> list(
@@ -27,5 +29,5 @@ public interface DamageApi {
     ApiResult<DamageResponse> getById(@PathVariable @NotNull Long id);
 
     @PostMapping("/{id}/dispose")
-    ApiResult<Void> dispose(@PathVariable @NotNull Long id, @Valid @RequestBody Object request);
+    ApiResult<Void> dispose(@PathVariable @NotNull Long id, @Valid @RequestBody DisposeRequest request);
 }

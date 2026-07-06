@@ -3,6 +3,7 @@ package com.agrimanage.interfaces.rest;
 import com.agrimanage.interfaces.dto.ApiResult;
 import com.agrimanage.interfaces.dto.ComplianceCheckResponse;
 import com.agrimanage.interfaces.dto.PageResponse;
+import com.agrimanage.interfaces.dto.PesticideTraceRequest;
 import com.agrimanage.interfaces.dto.PesticideTraceResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -18,7 +19,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 public interface PesticideTraceApi {
 
     @PostMapping
-    ApiResult<PesticideTraceResponse> create(@Valid @RequestBody Object request);
+    ApiResult<PesticideTraceResponse> create(@Valid @RequestBody PesticideTraceRequest request);
 
     @GetMapping
     ApiResult<PageResponse<PesticideTraceResponse>> list(
@@ -33,6 +34,9 @@ public interface PesticideTraceApi {
 
     @GetMapping("/by-customer/{customerId}")
     ApiResult<List<PesticideTraceResponse>> listByCustomer(@PathVariable @NotNull Long customerId);
+
+    @GetMapping("/search")
+    ApiResult<List<PesticideTraceResponse>> search(@RequestParam String q);
 
     @PostMapping("/{id}/sign")
     ApiResult<Void> sign(@PathVariable @NotNull Long id);

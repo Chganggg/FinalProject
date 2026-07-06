@@ -1,5 +1,6 @@
 package com.agrimanage.application;
 
+import com.agrimanage.infrastructure.persistence.entity.CustomerEntity;
 import com.agrimanage.interfaces.dto.*;
 import com.agrimanage.interfaces.service.SalesService;
 import org.junit.jupiter.api.*;
@@ -7,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -16,6 +19,23 @@ class SalesServiceTest extends BaseServiceTest {
 
     @Autowired
     private SalesService salesService;
+
+    @Test
+    @DisplayName("客户查询应按关键字过滤")
+    void testSearchCustomersUsesKeyword() {
+        CustomerEntity another = new CustomerEntity();
+        another.setName("关键字不匹配客户");
+        another.setContactPerson("李四");
+        another.setPhone("13999998888");
+        another.setCustomerType("INDIVIDUAL");
+        another.setCreatedAt(LocalDateTime.now());
+        customerRepository.save(another);
+
+        PageResponse<CustomerProfileResponse> result = salesService.searchCustomers(0, 20, testCustomer.getName());
+
+        assertFalse(result.getContent().isEmpty());
+        assertTrue(result.getContent().stream().allMatch(c -> c.getName().contains(testCustomer.getName())));
+    }
 
     @Test
     @DisplayName("客户查询 - 返回信用额度信息")
@@ -36,6 +56,8 @@ class SalesServiceTest extends BaseServiceTest {
     @Test
     @DisplayName("创建销售订单 - 现款订单")
     void testCreateCashOrder() {
+        createTestBatch("SALE-CASH-001", new BigDecimal("50"), LocalDate.now().plusYears(1));
+
         CreateSalesOrderRequest request = new CreateSalesOrderRequest();
         request.setCustomerId(testCustomer.getId());
         request.setPaymentMethod("CASH");
@@ -55,6 +77,8 @@ class SalesServiceTest extends BaseServiceTest {
     @Test
     @DisplayName("创建赊销订单 - 小额自动通过")
     void testCreateCreditOrderSmallAmount() {
+        createTestBatch("SALE-CREDIT-001", new BigDecimal("50"), LocalDate.now().plusYears(1));
+
         CreateSalesOrderRequest request = new CreateSalesOrderRequest();
         request.setCustomerId(testCustomer.getId());
         request.setPaymentMethod("CREDIT");

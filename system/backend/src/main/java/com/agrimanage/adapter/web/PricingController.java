@@ -23,13 +23,13 @@ public class PricingController implements PricingApi {
     }
 
     @Override
-    public ApiResult<PriceCalculationResponse> calculate(Object request) {
-        return ApiResult.ok(pricingService.calculate((PriceCalculationRequest) request));
+    public ApiResult<PriceCalculationResponse> calculate(PriceCalculationRequest request) {
+        return ApiResult.ok(pricingService.calculate(request));
     }
 
     @Override
-    public ApiResult<PriceSimulationResponse> simulate(Object request) {
-        return ApiResult.ok(pricingService.simulate((PriceSimulationRequest) request));
+    public ApiResult<PriceSimulationResponse> simulate(PriceSimulationRequest request) {
+        return ApiResult.ok(pricingService.simulate(request));
     }
 
     @Override

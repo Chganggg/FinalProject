@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @NoArgsConstructor
@@ -22,5 +23,6 @@ public class SupplierResponse {
         private String bankName;
         private String taxId;
         private Boolean isActive;
+        private List<QualificationResponse> qualifications;
         private LocalDateTime createdAt;
     }

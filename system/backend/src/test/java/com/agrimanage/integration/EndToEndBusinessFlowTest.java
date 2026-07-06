@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 @Transactional
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class EndToEndBusinessFlowTest extends BaseServiceTest {
 
     @Autowired private PurchasePlanService purchasePlanService;
@@ -103,6 +104,7 @@ class EndToEndBusinessFlowTest extends BaseServiceTest {
         InboundResponse response = inventoryService.createInbound(request);
         assertNotNull(response);
         inboundId = response.getId();
+        inventoryService.confirmInbound(inboundId);
         System.out.println("入库单创建: " + response.getInboundNo());
     }
 
@@ -110,6 +112,8 @@ class EndToEndBusinessFlowTest extends BaseServiceTest {
     @Order(5)
     @DisplayName("E2E-5: 创建销售订单")
     void testCreateSalesOrder() {
+        createTestBatch("E2E-SALE-BATCH-001", new BigDecimal("100"), LocalDate.now().plusYears(1));
+
         CreateSalesOrderRequest request = new CreateSalesOrderRequest();
         request.setCustomerId(testCustomer.getId());
         request.setPaymentMethod("CASH");

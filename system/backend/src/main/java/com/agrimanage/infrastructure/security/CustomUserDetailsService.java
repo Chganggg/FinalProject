@@ -2,6 +2,7 @@ package com.agrimanage.infrastructure.security;
 
 import com.agrimanage.infrastructure.persistence.entity.UserEntity;
 import com.agrimanage.infrastructure.persistence.entity.UserRoleEntity;
+import com.agrimanage.infrastructure.persistence.repository.RoleRepository;
 import com.agrimanage.infrastructure.persistence.repository.UserRepository;
 import com.agrimanage.infrastructure.persistence.repository.UserRoleRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ public class CustomUserDetailsService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final UserRoleRepository userRoleRepository;
+    private final RoleRepository roleRepository;
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
@@ -29,10 +31,9 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         List<UserRoleEntity> userRoles = userRoleRepository.findByUserId(user.getId());
         List<SimpleGrantedAuthority> authorities = userRoles.stream()
-                .map(ur -> {
-                    // role name already contains ROLE_ prefix from DB
-                    return new SimpleGrantedAuthority("ROLE_" + ur.getRoleId());
-                })
+                .map(ur -> roleRepository.findById(ur.getRoleId()))
+                .filter(java.util.Optional::isPresent)
+                .map(opt -> new SimpleGrantedAuthority(opt.get().getName()))
                 .collect(Collectors.toList());
 
         return new User(user.getUsername(), user.getPassword(),

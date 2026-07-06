@@ -184,4 +184,27 @@ class InventoryServiceTest extends BaseServiceTest {
         OutboundRecommendResponse response = inventoryService.recommendOutbound(request);
         assertNotNull(response);
     }
+
+    @Test
+    @DisplayName("FIFO出库记录应返回产品名称和批次号")
+    void testOutboundMovementContainsProductAndBatchInfo() {
+        OutboundItemRequest item = new OutboundItemRequest();
+        item.setBatchId(fifoBatch1.getId());
+        item.setQuantity(new BigDecimal("5"));
+
+        OutboundExecuteRequest request = new OutboundExecuteRequest();
+        request.setItems(List.of(item));
+
+        inventoryService.executeOutbound(request);
+
+        PageResponse<MovementResponse> movements = inventoryService.listMovements(0, 20);
+        MovementResponse outbound = movements.getContent().stream()
+                .filter(m -> fifoBatch1.getId().equals(m.getBatchId()))
+                .filter(m -> "OUTBOUND".equals(m.getMovementType()))
+                .findFirst()
+                .orElseThrow();
+
+        assertEquals(fifoBatch1.getBatchNo(), outbound.getBatchNo());
+        assertEquals(testProduct.getName(), outbound.getProductName());
+    }
 }

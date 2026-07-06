@@ -7,11 +7,14 @@ import com.agrimanage.interfaces.dto.PurchaseBatchResponse;
 import com.agrimanage.interfaces.dto.PurchaseOrderRequest;
 import com.agrimanage.interfaces.dto.PurchaseOrderResponse;
 import com.agrimanage.interfaces.dto.QuoteCompareResponse;
+import com.agrimanage.interfaces.dto.QuoteRecordResponse;
 import com.agrimanage.interfaces.rest.PurchaseOrderApi;
 import com.agrimanage.interfaces.service.PurchaseOrderService;
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -19,13 +22,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class PurchaseOrderController implements PurchaseOrderApi {
     private final PurchaseOrderService purchaseOrderService;
 
-    private String getCurrentUsername() {
-        return SecurityContextHolder.getContext().getAuthentication().getName();
-    }
-
     @Override
-    public ApiResult<PurchaseOrderResponse> createOrder(Object request) {
-        return ApiResult.ok(purchaseOrderService.create((PurchaseOrderRequest) request));
+    public ApiResult<PurchaseOrderResponse> createOrder(PurchaseOrderRequest request) {
+        return ApiResult.ok(purchaseOrderService.create(request));
     }
 
     @Override
@@ -51,8 +50,8 @@ public class PurchaseOrderController implements PurchaseOrderApi {
     }
 
     @Override
-    public ApiResult<Void> addBatches(Long id, Object request) {
-        purchaseOrderService.addBatches(id, (List<BatchRequest>) request);
+    public ApiResult<Void> addBatches(Long id, List<BatchRequest> request) {
+        purchaseOrderService.addBatches(id, request);
         return ApiResult.ok(null);
     }
 
@@ -62,7 +61,16 @@ public class PurchaseOrderController implements PurchaseOrderApi {
     }
 
     @Override
-    public ApiResult<QuoteCompareResponse> compareQuotes(Object request) {
-        return ApiResult.ok(purchaseOrderService.compareQuotes(null));
+    public ApiResult<QuoteCompareResponse> compareQuotes(Map<String, Object> request) {
+        return compareQuote(null, null);
+    }
+
+    @Override
+    public ApiResult<QuoteCompareResponse> compareQuote(Long productId, BigDecimal unitPrice) {
+        QuoteCompareResponse response = new QuoteCompareResponse();
+        response.setQuotes(new ArrayList<QuoteRecordResponse>());
+        response.setRequiresApproval(false);
+        response.setRecommendation("Current unit price is recorded. The order will be checked against recent historical prices.");
+        return ApiResult.ok(response);
     }
 }

@@ -15,14 +15,14 @@ import com.agrimanage.infrastructure.persistence.repository.CustomerReceivableRe
 import com.agrimanage.infrastructure.persistence.repository.CustomerRepository;
 import com.agrimanage.infrastructure.persistence.repository.SalesCreditApplicationRepository;
 import com.agrimanage.interfaces.dto.BossUnlockRequest;
+import com.agrimanage.interfaces.dto.CreateApprovalRequest;
 import com.agrimanage.interfaces.dto.CreditApplicationRequest;
 import com.agrimanage.interfaces.dto.CreditApplicationResponse;
 import com.agrimanage.interfaces.dto.CreditCheckResponse;
 import com.agrimanage.interfaces.dto.PageResponse;
+import com.agrimanage.interfaces.service.ApprovalService;
 import com.agrimanage.interfaces.service.CreditService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +44,7 @@ public class CreditServiceImpl implements CreditService {
     private final CustomerReceivableRepository customerReceivableRepository;
     private final AccountsReceivableRepository accountsReceivableRepository;
     private final CreditUnlockRecordRepository creditUnlockRecordRepository;
+    private final ApprovalService approvalService;
     private final AuditService auditService;
 
     @Override
@@ -115,7 +116,7 @@ public class CreditServiceImpl implements CreditService {
 
         // 5. Create credit application
         SalesCreditApplicationEntity application = new SalesCreditApplicationEntity();
-        application.setOrderId(req.getOrderId());
+        application.setOrderId(req.getOrderId() == null ? 0L : req.getOrderId());
         application.setCustomerId(req.getCustomerId());
         application.setCreditAmount(req.getCreditAmount());
         application.setCreditDays(req.getCreditDays() != null ? req.getCreditDays() : profile.getCreditDays());
@@ -131,6 +132,15 @@ public class CreditServiceImpl implements CreditService {
             profile.setUsedCredit(newUsed);
             profile.setAvailableCredit(profile.getCreditLimit().subtract(newUsed));
             creditProfileRepository.save(profile);
+        } else {
+            CreateApprovalRequest approvalRequest = new CreateApprovalRequest();
+            approvalRequest.setBusinessType("CREDIT_APPLICATION");
+            approvalRequest.setBusinessId(String.valueOf(application.getId()));
+            approvalRequest.setTitle("赊销申请审批 - " + customerName(req.getCustomerId()) + " - " + amount + "元");
+            approvalRequest.setDescription("客户赊销申请，金额 " + amount + " 元，账期 "
+                    + application.getCreditDays() + " 天，审批等级 " + approvalLevel);
+            approvalRequest.setApprovers(resolveApprovers(approvalLevel));
+            approvalService.createApproval(approvalRequest);
         }
 
         // 7. Audit log
@@ -144,11 +154,14 @@ public class CreditServiceImpl implements CreditService {
     }
 
     @Override
-    public PageResponse<CreditApplicationResponse> list(int page, int size) {
-        Page<SalesCreditApplicationEntity> pageResult = creditApplicationRepository.findAll(
-                PageRequest.of(page, size));
+    public PageResponse<CreditApplicationResponse> list(int page, int size, String status) {
+        List<SalesCreditApplicationEntity> filtered = creditApplicationRepository.findAll().stream()
+                .filter(app -> status == null || status.isBlank() || status.equals(app.getStatus()))
+                .collect(Collectors.toList());
 
-        List<CreditApplicationResponse> content = pageResult.getContent().stream()
+        List<CreditApplicationResponse> content = filtered.stream()
+                .skip((long) page * size)
+                .limit(size)
                 .map(app -> {
                     CustomerEntity customer = customerRepository.findById(app.getCustomerId()).orElse(null);
                     return toApplicationResponse(app, customer);
@@ -159,13 +172,82 @@ public class CreditServiceImpl implements CreditService {
         response.setContent(content);
         response.setPage(page);
         response.setSize(size);
-        response.setTotalElements(pageResult.getTotalElements());
-        response.setTotalPages(pageResult.getTotalPages());
+        response.setTotalElements(filtered.size());
+        response.setTotalPages((int) Math.ceil((double) filtered.size() / size));
         return response;
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public CreditApplicationResponse getById(Long id) {
+        SalesCreditApplicationEntity application = creditApplicationRepository.findById(id)
+                .orElseThrow(() -> BusinessException.notFound("赊销申请", id));
+        CustomerEntity customer = customerRepository.findById(application.getCustomerId()).orElse(null);
+        return toApplicationResponse(application, customer);
+    }
+
+    @Override
+    @Transactional
+    public CreditApplicationResponse approve(Long id, String comment) {
+        SalesCreditApplicationEntity application = creditApplicationRepository.findById(id)
+                .orElseThrow(() -> BusinessException.notFound("赊销申请", id));
+        if (!"PENDING".equals(application.getStatus())) {
+            throw BusinessException.badRequest("只有待审批的赊销申请可以批准");
+        }
+
+        CustomerCreditProfileEntity profile = creditProfileRepository.findByCustomerId(application.getCustomerId())
+                .orElseGet(() -> createDefaultProfile(application.getCustomerId()));
+        BigDecimal amount = application.getCreditAmount() == null ? BigDecimal.ZERO : application.getCreditAmount();
+        BigDecimal used = profile.getUsedCredit() == null ? BigDecimal.ZERO : profile.getUsedCredit();
+        BigDecimal limit = profile.getCreditLimit() == null ? BigDecimal.ZERO : profile.getCreditLimit();
+        BigDecimal newUsed = used.add(amount);
+        if (limit.compareTo(BigDecimal.ZERO) > 0 && newUsed.compareTo(limit) > 0) {
+            throw BusinessException.badRequest("批准后将超过客户信用额度，需老板解锁或调整额度");
+        }
+
+        profile.setUsedCredit(newUsed);
+        profile.setAvailableCredit(limit.subtract(newUsed));
+        creditProfileRepository.save(profile);
+
+        String username = getCurrentUsername();
+        application.setStatus("APPROVED");
+        application.setApprovedBy(username);
+        creditApplicationRepository.save(application);
+        auditService.logUpdate(username, "CREDIT_APPLICATION", String.valueOf(id),
+                "批准赊销申请，意见: " + (comment == null ? "" : comment));
+
+        CustomerEntity customer = customerRepository.findById(application.getCustomerId()).orElse(null);
+        return toApplicationResponse(application, customer);
+    }
+
+    @Override
+    @Transactional
+    public CreditApplicationResponse reject(Long id, String comment) {
+        SalesCreditApplicationEntity application = creditApplicationRepository.findById(id)
+                .orElseThrow(() -> BusinessException.notFound("赊销申请", id));
+        if (!"PENDING".equals(application.getStatus())) {
+            throw BusinessException.badRequest("只有待审批的赊销申请可以驳回");
+        }
+
+        String username = getCurrentUsername();
+        application.setStatus("REJECTED");
+        application.setApprovedBy(username);
+        creditApplicationRepository.save(application);
+        auditService.logUpdate(username, "CREDIT_APPLICATION", String.valueOf(id),
+                "驳回赊销申请，意见: " + (comment == null ? "" : comment));
+
+        CustomerEntity customer = customerRepository.findById(application.getCustomerId()).orElse(null);
+        return toApplicationResponse(application, customer);
+    }
+
+    @Override
     public CreditCheckResponse check(Long customerId, BigDecimal amount) {
+        if (customerId == null) {
+            throw BusinessException.badRequest("客户ID不能为空");
+        }
+        if (amount == null) {
+            amount = BigDecimal.ZERO;
+        }
         CustomerCreditProfileEntity profile = creditProfileRepository.findByCustomerId(customerId)
                 .orElseGet(() -> createDefaultProfile(customerId));
 
@@ -298,6 +380,22 @@ public class CreditServiceImpl implements CreditService {
         profile.setCreatedAt(LocalDateTime.now());
         profile.setUpdatedAt(LocalDateTime.now());
         return creditProfileRepository.save(profile);
+    }
+
+    private List<String> resolveApprovers(Integer approvalLevel) {
+        if (approvalLevel == null || approvalLevel <= 0) {
+            return List.of();
+        }
+        if (approvalLevel == 1) {
+            return List.of("sales01");
+        }
+        return List.of("boss");
+    }
+
+    private String customerName(Long customerId) {
+        return customerRepository.findById(customerId)
+                .map(CustomerEntity::getName)
+                .orElse("客户" + customerId);
     }
 
     private CreditApplicationResponse toApplicationResponse(SalesCreditApplicationEntity app, CustomerEntity customer) {

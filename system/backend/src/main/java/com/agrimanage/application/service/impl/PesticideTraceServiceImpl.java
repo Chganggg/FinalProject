@@ -105,6 +105,18 @@ public class PesticideTraceServiceImpl implements PesticideTraceService {
     }
 
     @Override
+    public List<PesticideTraceResponse> search(String keyword) {
+        if (keyword == null || keyword.isBlank()) {
+            return list(0, 30).getContent();
+        }
+        String q = keyword.trim();
+        List<PesticideTraceRecordEntity> traces =
+                traceRepository.findByBatchNoContainingIgnoreCaseOrCustomerNameContainingIgnoreCaseOrIdNumberContainingIgnoreCaseOrCooperativeCodeContainingIgnoreCase(
+                        q, q, q, q);
+        return traces.stream().map(this::toResponse).collect(Collectors.toList());
+    }
+
+    @Override
     @Transactional
     public void sign(Long id) {
         log.info("Signing pesticide trace record {} by {}", id, getCurrentUsername());

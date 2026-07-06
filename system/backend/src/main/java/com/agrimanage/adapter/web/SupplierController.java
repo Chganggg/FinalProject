@@ -31,13 +31,13 @@ public class SupplierController implements SupplierApi {
     }
 
     @Override
-    public ApiResult<SupplierResponse> create(Object request) {
-        return ApiResult.ok(supplierService.create((CreateSupplierRequest) request));
+    public ApiResult<SupplierResponse> create(CreateSupplierRequest request) {
+        return ApiResult.ok(supplierService.create(request));
     }
 
     @Override
-    public ApiResult<SupplierResponse> update(Long id, Object request) {
-        return ApiResult.ok(supplierService.update(id, (UpdateSupplierRequest) request));
+    public ApiResult<SupplierResponse> update(Long id, UpdateSupplierRequest request) {
+        return ApiResult.ok(supplierService.update(id, request));
     }
 
     @Override
@@ -51,14 +51,14 @@ public class SupplierController implements SupplierApi {
     }
 
     @Override
-    public ApiResult<Void> addQualification(Long id, Object request) {
-        supplierService.addQualification(id, (QualificationRequest) request);
+    public ApiResult<Void> addQualification(Long id, QualificationRequest request) {
+        supplierService.addQualification(id, request);
         return ApiResult.ok(null);
     }
 
     @Override
-    public ApiResult<Void> score(Long id, Object request) {
-        supplierService.addScore(id, (SupplierScoreRequest) request);
+    public ApiResult<Void> score(Long id, SupplierScoreRequest request) {
+        supplierService.addScore(id, request);
         return ApiResult.ok(null);
     }
 

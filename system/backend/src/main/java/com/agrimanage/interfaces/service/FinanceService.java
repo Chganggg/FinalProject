@@ -8,10 +8,14 @@ import com.agrimanage.interfaces.dto.ProfitDrilldownResponse;
 import com.agrimanage.interfaces.dto.ProfitResponse;
 import com.agrimanage.interfaces.dto.ThreeWayMatchRequest;
 import com.agrimanage.interfaces.dto.ThreeWayMatchResponse;
+import java.util.List;
+import java.util.Map;
 
 public interface FinanceService {
 
     InvoiceResponse createInvoice(InvoiceRequest req);
+
+    List<InvoiceResponse> listInvoices();
 
     void certifyInvoice(Long id);
 
@@ -24,6 +28,8 @@ public interface FinanceService {
     ProfitResponse getProfit();
 
     ProfitDrilldownResponse getProfitDrilldown();
+
+    List<Map<String, Object>> getProductProfit();
 
     FinanceDashboardResponse getDashboard();
 }

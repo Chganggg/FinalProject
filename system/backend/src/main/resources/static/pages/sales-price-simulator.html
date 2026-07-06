@@ -32,7 +32,7 @@ async function simulatePrice() {
   var payment = document.getElementById('simPayment').value;
   if (!productId) return;
   try {
-    var result = await apiPost('/sales/price-simulate', { productId: productId, customerId: customerId || null, quantity: qty, paymentMethod: payment });
+    var result = await apiPost('/sales/prices/simulate', { productId: productId, customerId: customerId || null, quantity: qty, paymentMethod: payment });
     var html = '<h4 style="margin-bottom:8px;color:var(--primary)">价格明细</h4><table class="data-table"><thead><tr><th>项目</th><th>金额</th></tr></thead><tbody>';
     html += '<tr><td>基础价格</td><td class="text-right">' + formatMoney(result.basePrice) + '</td></tr>';
     if (result.customerDiscount) html += '<tr><td>客户折扣</td><td class="text-right text-success">-' + formatMoney(result.customerDiscount) + '</td></tr>';
@@ -51,7 +51,7 @@ async function simulatePrice() {
 }
 async function saveSimulation() {
   try {
-    await apiPost('/sales/price-simulations', {
+    await apiPost('/sales/prices/simulate', {
       productId: document.getElementById('simProduct').value,
       customerId: document.getElementById('simCustomer').value || null,
       quantity: parseFloat(document.getElementById('simQty').value) || 1,

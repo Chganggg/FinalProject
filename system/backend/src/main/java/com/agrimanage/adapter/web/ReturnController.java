@@ -9,6 +9,7 @@ import com.agrimanage.interfaces.dto.WarehouseCheckRequest;
 import com.agrimanage.interfaces.rest.ReturnApi;
 import com.agrimanage.interfaces.service.ReturnService;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
@@ -23,8 +24,8 @@ public class ReturnController implements ReturnApi {
     }
 
     @Override
-    public ApiResult<ReturnResponse> createReturn(Object request) {
-        return ApiResult.ok(returnService.createReturn((ReturnRequest) request));
+    public ApiResult<ReturnResponse> createReturn(ReturnRequest request) {
+        return ApiResult.ok(returnService.createReturn(request));
     }
 
     @Override
@@ -33,13 +34,13 @@ public class ReturnController implements ReturnApi {
     }
 
     @Override
-    public ApiResult<Void> warehouseCheck(Long id, Object request) {
-        returnService.warehouseCheck(id, (WarehouseCheckRequest) request);
+    public ApiResult<Void> warehouseCheck(Long id, WarehouseCheckRequest request) {
+        returnService.warehouseCheck(id, request);
         return ApiResult.ok(null);
     }
 
     @Override
-    public ApiResult<Void> financeSettle(Long id, Object request) {
+    public ApiResult<Void> financeSettle(Long id, Map<String, Object> request) {
         returnService.financeSettle(id);
         return ApiResult.ok(null);
     }

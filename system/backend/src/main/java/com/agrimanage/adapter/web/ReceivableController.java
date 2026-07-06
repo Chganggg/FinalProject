@@ -7,6 +7,7 @@ import com.agrimanage.interfaces.dto.ReceivableResponse;
 import com.agrimanage.interfaces.rest.ReceivableApi;
 import com.agrimanage.interfaces.service.ReceivableService;
 import java.util.List;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
@@ -31,13 +32,13 @@ public class ReceivableController implements ReceivableApi {
     }
 
     @Override
-    public ApiResult<Void> freezeCredit(Object request) {
-        receivableService.freezeCredit((FreezeCreditRequest) request);
+    public ApiResult<Void> freezeCredit(FreezeCreditRequest request) {
+        receivableService.freezeCredit(request);
         return ApiResult.ok(null);
     }
 
     @Override
-    public ApiResult<Void> collectionTask(Object request) {
+    public ApiResult<Void> collectionTask(Map<String, Object> request) {
         receivableService.generateCollectionTask();
         return ApiResult.ok(null);
     }

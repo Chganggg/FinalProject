@@ -19,7 +19,11 @@ public class PaymentResponse {
         private Long id;
         private String paymentNo;
         private Long receivableId;
+        private String receivableNo;
         private Long payableId;
+        private String payableNo;
+        private Long customerId;
+        private String customerName;
         private BigDecimal amount;
         private String paymentMethod;
         private LocalDateTime paymentDate;

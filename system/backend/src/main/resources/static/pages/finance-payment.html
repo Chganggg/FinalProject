@@ -1,58 +1,88 @@
 <div class="content-area">
-<h1 class="page-title">💵 财务管理 / 回款管理</h1>
-<div class="card">
-  <div class="card-header"><h3>登记回款</h3></div>
-  <form onsubmit="submitPayment(event)">
-    <div class="form-row">
-      <div class="form-group"><label>应收款项</label><select id="paymentAR" required></select></div>
-      <div class="form-group"><label>回款金额</label><input type="number" id="paymentAmount" step="0.01" required></div>
+  <h1 class="page-title">财务管理 / 回款管理</h1>
+  <div class="card">
+    <div class="card-header"><h3>登记回款</h3></div>
+    <form onsubmit="submitPayment(event)">
+      <div class="form-row">
+        <div class="form-group"><label>应收款项</label><select id="paymentAR" required></select></div>
+        <div class="form-group"><label>回款金额</label><input type="number" id="paymentAmount" step="0.01" min="0.01" required></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>支付方式</label>
+          <select id="paymentMethod" required>
+            <option value="BANK_TRANSFER">银行转账</option>
+            <option value="CASH">现金</option>
+            <option value="CHECK">支票</option>
+            <option value="WECHAT">微信</option>
+            <option value="ALIPAY">支付宝</option>
+          </select>
+        </div>
+        <div class="form-group"><label>回款日期</label><input type="date" id="paymentDate" required></div>
+      </div>
+      <div class="form-group"><label>备注</label><input type="text" id="paymentRemark"></div>
+      <div class="form-actions"><button type="submit" class="btn btn-success">确认回款</button></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>回款记录</h3></div>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr><th>编号</th><th>客户</th><th>应收编号</th><th>金额</th><th>支付方式</th><th>日期</th><th>状态</th></tr></thead>
+        <tbody id="paymentList"></tbody>
+      </table>
     </div>
-    <div class="form-row">
-      <div class="form-group"><label>支付方式</label><select id="paymentMethod" required><option value="BANK_TRANSFER">银行转账</option><option value="CASH">现金</option><option value="CHECK">支票</option><option value="WECHAT">微信</option><option value="ALIPAY">支付宝</option></select></div>
-      <div class="form-group"><label>回款日期</label><input type="date" id="paymentDate" required></div>
-    </div>
-    <div class="form-group"><label>备注</label><input type="text" id="paymentRemark"></div>
-    <div class="form-actions"><button type="submit" class="btn btn-success">确认回款</button></div>
-  </form>
-</div>
-<div class="card">
-  <div class="card-header"><h3>回款记录</h3></div>
-  <div style="overflow-x:auto;">
-    <table class="data-table">
-      <thead><tr><th>编号</th><th>客户</th><th>应收编号</th><th>金额</th><th>支付方式</th><th>日期</th></tr></thead>
-      <tbody id="paymentList"></tbody>
-    </table>
   </div>
 </div>
-</div>
+
 <script>
 document.getElementById('paymentDate').valueAsDate = new Date();
+
 async function init() {
-  try {
-    var ars = await apiGet('/finance/ar', { limit: 50 });
-    document.getElementById('paymentAR').innerHTML = '<option value="">请选择应收款项</option>' + ars.map(function(a) { return '<option value="' + a.id + '">' + (a.customerName || '') + ' - 余额: ' + formatMoney(a.balance) + '</option>'; }).join('');
-  } catch(e) {}
-  loadPaymentList();
+  await loadReceivableOptions();
+  await loadPaymentList();
 }
+
+async function loadReceivableOptions() {
+  try {
+    var ars = await apiGet('/finance/ar', { limit: 100 });
+    document.getElementById('paymentAR').innerHTML = '<option value="">请选择应收款项</option>' + ars.map(function(a) {
+      var no = a.orderNo ? ('AR-' + a.orderNo) : ('AR' + String(a.id).padStart(6, '0'));
+      return '<option value="' + a.id + '" data-customer="' + (a.customerName || '') + '">' + no + ' - ' + (a.customerName || '未命名客户') + ' - 余额: ' + formatMoney(a.balance) + '</option>';
+    }).join('');
+  } catch(e) {
+    document.getElementById('paymentAR').innerHTML = '<option value="">应收数据加载失败</option>';
+  }
+}
+
 async function submitPayment(e) {
   e.preventDefault();
   var data = {
-    receivableId: document.getElementById('paymentAR').value,
+    receivableId: Number(document.getElementById('paymentAR').value),
     amount: parseFloat(document.getElementById('paymentAmount').value),
-    paymentMethod: document.getElementById('paymentMethod').value,
-    paymentDate: document.getElementById('paymentDate').value,
-    remark: document.getElementById('paymentRemark').value
+    paymentMethod: document.getElementById('paymentMethod').value
   };
-  try { await apiPost('/finance/payments', data); showToast('回款登记成功', 'success'); loadPaymentList(); } catch(err) {}
+  try {
+    await apiPost('/finance/payments', data);
+    showToast('回款登记成功', 'success');
+    document.getElementById('paymentAmount').value = '';
+    await loadReceivableOptions();
+    await loadPaymentList();
+  } catch(err) {}
 }
+
 async function loadPaymentList() {
   try {
-    var data = await apiGet('/finance/payments', { limit: 30 });
+    var data = await apiGet('/finance/payments', { limit: 50 });
     var methodMap = { BANK_TRANSFER: '银行转账', CASH: '现金', CHECK: '支票', WECHAT: '微信', ALIPAY: '支付宝' };
-    document.getElementById('paymentList').innerHTML = (data && data.length) ? data.map(function(d) {
-      return '<tr><td>' + (d.paymentNo || d.id) + '</td><td>' + (d.customerName || '-') + '</td><td>' + (d.receivableNo || '-') + '</td><td class="text-right text-success">' + formatMoney(d.amount) + '</td><td>' + (methodMap[d.paymentMethod] || d.paymentMethod) + '</td><td>' + formatDate(d.paymentDate) + '</td></tr>';
-    }).join('') : '<tr><td colspan="6"><div class="empty-state"><p>暂无回款记录</p></div></td></tr>';
-  } catch(e) {}
+    document.getElementById('paymentList').innerHTML = data.length ? data.map(function(d) {
+      return '<tr><td>' + (d.paymentNo || d.id) + '</td><td>' + (d.customerName || '-') + '</td><td>' + (d.receivableNo || '-') + '</td><td class="text-right text-success">' + formatMoney(d.amount) + '</td><td>' + (methodMap[d.paymentMethod] || d.paymentMethod || '-') + '</td><td>' + formatDate(d.paymentDate) + '</td><td><span class="badge badge-info">' + (d.status || '-') + '</span></td></tr>';
+    }).join('') : '<tr><td colspan="7"><div class="empty-state"><p>暂无回款记录</p></div></td></tr>';
+  } catch(e) {
+    document.getElementById('paymentList').innerHTML = '<tr><td colspan="7"><div class="empty-state"><p>回款记录加载失败</p></div></td></tr>';
+  }
 }
+
 init();
 </script>

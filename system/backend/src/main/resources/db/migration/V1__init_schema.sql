@@ -916,7 +916,7 @@ INSERT INTO roles (name, description) VALUES ('ROLE_FINANCE', '财务');
 INSERT INTO roles (name, description) VALUES ('ROLE_QUALITY_INSPECTOR', '质检员');
 
 INSERT INTO users (username, password, real_name, phone, department, enabled)
-VALUES ('admin', '$2a$10$MzIrFQxrstAR4tArLnnW9eT5/uGbZmnqYSohzUkkyAubDyNeJ7J1S', '系统管理员', '13800000000', '管理部', TRUE);
+VALUES ('admin', '$2a$10$RxVH/z/rs3OXd4sNKuqGnucUrxiTYCyqp6Vn7iMZUTpby4xKwRU5W', '系统管理员', '13800000000', '管理部', TRUE);
 
 INSERT INTO user_roles (user_id, role_id) VALUES (1, 1);
 

@@ -21,7 +21,7 @@
 var allWarnings = [];
 async function loadWarnings() {
   try {
-    allWarnings = await apiGet('/inventory/expiry-warnings');
+    allWarnings = await apiGet('/inventory/expiry/warnings');
     renderWarnings(allWarnings);
     loadHistory();
   } catch(e) { document.getElementById('warningCards').innerHTML = '<div class="empty-state"><p>暂无预警数据</p></div>'; }
@@ -32,7 +32,7 @@ function renderWarnings(data) {
     var isRed = w.daysUntilExpiry <= 30;
     var borderColor = isRed ? 'var(--danger)' : 'var(--warning)';
     var bgColor = isRed ? '#fff5f5' : '#fffdf5';
-    return '<div class="card" style="border-left:4px solid ' + borderColor + '; background:' + bgColor + '"><h4 style="color:' + (isRed ? 'var(--danger)' : 'var(--warning)') + '">' + (isRed ? '🔴 严重预警' : '🟡 一般预警') + ' - ' + w.daysUntilExpiry + '天到期</h4><p><strong>产品:</strong> ' + (w.productName || '-') + ' | <strong>批次:</strong> ' + (w.batchNo || '-') + '</p><p><strong>生产日期:</strong> ' + formatDate(w.productionDate) + ' | <strong>到期日期:</strong> ' + formatDate(w.expiryDate) + ' | <strong>库存:</strong> ' + (w.quantity || 0) + '</p><p><strong>仓库:</strong> ' + (w.warehouseName || '-') + ' | <strong>货位:</strong> ' + (w.locationCode || '-') + '</p><div class="flex-between mt-12"><button class="btn btn-warning btn-sm" onclick="handleAction(\'' + w.batchNo + '\',\'QUARANTINE\')">🔒 隔离</button><button class="btn btn-danger btn-sm" onclick="handleAction(\'' + w.batchNo + '\',\'SCRAP\')">🗑 报废</button><button class="btn btn-info btn-sm" onclick="handleAction(\'' + w.batchNo + '\',\'RECALL\')">📢 召回</button><button class="btn btn-success btn-sm" onclick="handleAction(\'' + w.batchNo + '\',\'PROMOTE\')">🏷 促销</button></div></div>';
+    return '<div class="card" style="border-left:4px solid ' + borderColor + '; background:' + bgColor + '"><h4 style="color:' + (isRed ? 'var(--danger)' : 'var(--warning)') + '">' + (isRed ? '🔴 严重预警' : '🟡 一般预警') + ' - ' + w.daysUntilExpiry + '天到期</h4><p><strong>产品:</strong> ' + (w.productName || '-') + ' | <strong>批次:</strong> ' + (w.batchNo || '-') + '</p><p><strong>到期日期:</strong> ' + formatDate(w.expiryDate) + ' | <strong>状态:</strong> ' + (w.status || '-') + '</p><div class="flex-between mt-12"><button class="btn btn-warning btn-sm" onclick="handleAction(\'' + w.batchId + '\',\'' + w.batchNo + '\',\'QUARANTINE\')">🔒 隔离</button><button class="btn btn-danger btn-sm" onclick="handleAction(\'' + w.batchId + '\',\'' + w.batchNo + '\',\'SCRAP\')">🗑 报废</button><button class="btn btn-info btn-sm" onclick="handleAction(\'' + w.batchId + '\',\'' + w.batchNo + '\',\'RECALL\')">📢 召回</button><button class="btn btn-success btn-sm" onclick="handleAction(\'' + w.batchId + '\',\'' + w.batchNo + '\',\'PROMOTE\')">🏷 促销</button></div></div>';
   }).join('');
 }
 function filterWarnings() {
@@ -44,14 +44,14 @@ async function scanExpiry() {
   showToast('正在扫描效期...', 'info');
   try { await apiPost('/inventory/expiry/scan'); showToast('扫描完成', 'success'); loadWarnings(); } catch(e) {}
 }
-async function handleAction(batchNo, action) {
+async function handleAction(batchId, batchNo, action) {
   var actionNames = { QUARANTINE: '隔离', SCRAP: '报废', RECALL: '召回', PROMOTE: '促销' };
   if (!confirm('确认对批次 ' + batchNo + ' 执行【' + (actionNames[action] || action) + '】操作？')) return;
-  try { await apiPost('/inventory/expiry/action', { batchNo: batchNo, action: action }); showToast('操作成功', 'success'); loadWarnings(); } catch(e) {}
+  try { await apiPost('/inventory/expiry/' + batchId + '/action', { actionType: action, comment: '页面处理效期预警' }); showToast('操作成功', 'success'); loadWarnings(); } catch(e) {}
 }
 async function loadHistory() {
   try {
-    var data = await apiGet('/inventory/expiry/actions', { limit: 20 });
+    var data = await apiGet('/inventory/expiry/warnings', { limit: 20 });
     document.getElementById('historyList').innerHTML = (data && data.length) ? data.map(function(d) {
       return '<tr><td>' + (d.batchNo || '-') + '</td><td>' + (d.productName || '-') + '</td><td>' + formatDate(d.expiryDate) + '</td><td>' + (d.action || '-') + '</td><td>' + (d.operator || '-') + '</td><td>' + formatDateTime(d.createdAt) + '</td></tr>';
     }).join('') : '<tr><td colspan="6"><div class="empty-state"><p>暂无处理记录</p></div></td></tr>';

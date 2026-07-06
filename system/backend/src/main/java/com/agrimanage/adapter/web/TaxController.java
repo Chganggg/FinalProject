@@ -20,8 +20,8 @@ public class TaxController implements TaxApi {
     }
 
     @Override
-    public ApiResult<TaxValidationResponse> validate(Object request) {
-        return ApiResult.ok(taxService.validate((TaxValidationRequest) request));
+    public ApiResult<TaxValidationResponse> validate(TaxValidationRequest request) {
+        return ApiResult.ok(taxService.validate(request));
     }
 
     @Override

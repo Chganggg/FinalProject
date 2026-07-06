@@ -6,6 +6,7 @@ import com.agrimanage.interfaces.dto.ChangePasswordRequest;
 import com.agrimanage.interfaces.dto.LoginRequest;
 import com.agrimanage.interfaces.dto.LoginResponse;
 import com.agrimanage.interfaces.dto.RefreshTokenRequest;
+import com.agrimanage.interfaces.dto.RegisterRequest;
 import com.agrimanage.interfaces.dto.UserResponse;
 import com.agrimanage.interfaces.rest.AuthApi;
 import com.agrimanage.interfaces.service.AuthService;
@@ -47,6 +48,11 @@ public class AuthController implements AuthApi {
     public ApiResult<Void> changePassword(ChangePasswordRequest request) {
         authService.changePassword(getCurrentUsername(), request);
         return ApiResult.ok(null);
+    }
+
+    @Override
+    public ApiResult<LoginResponse> register(RegisterRequest request) {
+        return ApiResult.ok(authService.register(request));
     }
 
     @Override

@@ -6,6 +6,7 @@ import com.agrimanage.interfaces.dto.PurchasePlanRequest;
 import com.agrimanage.interfaces.dto.PurchasePlanResponse;
 import com.agrimanage.interfaces.rest.PurchasePlanApi;
 import com.agrimanage.interfaces.service.PurchasePlanService;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.RestController;
@@ -20,8 +21,8 @@ public class PurchasePlanController implements PurchasePlanApi {
     }
 
     @Override
-    public ApiResult<PurchasePlanResponse> create(Object request) {
-        return ApiResult.ok(purchasePlanService.create((PurchasePlanRequest) request));
+    public ApiResult<PurchasePlanResponse> create(PurchasePlanRequest request) {
+        return ApiResult.ok(purchasePlanService.create(request));
     }
 
     @Override
@@ -41,7 +42,7 @@ public class PurchasePlanController implements PurchasePlanApi {
     }
 
     @Override
-    public ApiResult<Void> approveRequest(Long id, Object request) {
+    public ApiResult<Void> approveRequest(Long id, Map<String, Object> request) {
         purchasePlanService.approveRequest(id);
         return ApiResult.ok(null);
     }

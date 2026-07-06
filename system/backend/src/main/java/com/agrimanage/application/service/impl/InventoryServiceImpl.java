@@ -14,6 +14,8 @@ import com.agrimanage.infrastructure.persistence.entity.ProductEntity;
 import com.agrimanage.infrastructure.persistence.entity.WarehouseLocationEntity;
 import com.agrimanage.infrastructure.persistence.repository.InventoryBatchRepository;
 import com.agrimanage.infrastructure.persistence.repository.InventoryExpiryTaskRepository;
+import com.agrimanage.infrastructure.persistence.repository.SupplierRepository;
+import com.agrimanage.infrastructure.persistence.repository.WarehouseRepository;
 import com.agrimanage.infrastructure.persistence.repository.InventoryInboundItemRepository;
 import com.agrimanage.infrastructure.persistence.repository.InventoryInboundRepository;
 import com.agrimanage.infrastructure.persistence.repository.InventoryLockRepository;
@@ -45,6 +47,7 @@ import com.agrimanage.interfaces.dto.UnlockRequest;
 import com.agrimanage.interfaces.service.InventoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,6 +74,8 @@ public class InventoryServiceImpl implements InventoryService {
     private final InventoryQualityRecordRepository qualityRecordRepository;
     private final ProductRepository productRepository;
     private final WarehouseLocationRepository locationRepository;
+    private final SupplierRepository supplierRepository;
+    private final WarehouseRepository warehouseRepository;
     private final AuditService auditService;
 
     // ==================== Inbound ====================
@@ -178,7 +183,11 @@ public class InventoryServiceImpl implements InventoryService {
                     r.setId(inbound.getId());
                     r.setInboundNo(inbound.getInboundNo());
                     r.setSupplierId(inbound.getSupplierId());
+                    r.setSupplierName(inbound.getSupplierId() != null ?
+                            supplierRepository.findById(inbound.getSupplierId()).map(s -> s.getName()).orElse(null) : null);
                     r.setWarehouseId(inbound.getWarehouseId());
+                    r.setWarehouseName(inbound.getWarehouseId() != null ?
+                            warehouseRepository.findById(inbound.getWarehouseId()).map(w -> w.getName()).orElse(null) : null);
                     r.setStatus(inbound.getStatus());
                     r.setTotalQuantity(inbound.getTotalQuantity());
                     r.setTotalAmount(inbound.getTotalAmount());
@@ -523,6 +532,18 @@ public class InventoryServiceImpl implements InventoryService {
                     r.setId(m.getId());
                     r.setBatchId(m.getBatchId());
                     r.setProductId(m.getProductId());
+                    if (m.getBatchId() != null) {
+                        batchRepository.findById(m.getBatchId()).ifPresent(batch -> {
+                            r.setBatchNo(batch.getBatchNo());
+                            if (r.getProductId() == null) {
+                                r.setProductId(batch.getProductId());
+                            }
+                        });
+                    }
+                    if (r.getProductId() != null) {
+                        productRepository.findById(r.getProductId())
+                                .ifPresent(product -> r.setProductName(product.getName()));
+                    }
                     r.setMovementType(m.getMovementType());
                     r.setQuantity(m.getQuantity());
                     r.setReferenceType(m.getReferenceType());
@@ -669,6 +690,7 @@ public class InventoryServiceImpl implements InventoryService {
     }
 
     private String getCurrentUsername() {
-        return SecurityContextHolder.getContext().getAuthentication().getName();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        return authentication == null ? "system" : authentication.getName();
     }
 }

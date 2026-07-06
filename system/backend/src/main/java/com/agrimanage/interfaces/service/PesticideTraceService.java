@@ -18,6 +18,8 @@ public interface PesticideTraceService {
 
     List<PesticideTraceResponse> getByCustomer(Long customerId);
 
+    List<PesticideTraceResponse> search(String keyword);
+
     void sign(Long id);
 
     void archive(Long id);

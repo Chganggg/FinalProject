@@ -300,6 +300,12 @@ public class InspectionServiceImpl implements InspectionService {
         r.setId(inspection.getId());
         r.setInspectionNo(inspection.getInspectionNo());
         r.setOrderId(inspection.getOrderId());
+        if (inspection.getOrderId() != null) {
+            try {
+                orderRepository.findById(inspection.getOrderId())
+                        .ifPresent(o -> r.setOrderNo(o.getOrderNo()));
+            } catch (Exception ignored) { /* best-effort */ }
+        }
         r.setBatchId(inspection.getBatchId());
         r.setInspector(inspection.getInspector());
         r.setInspectionDate(inspection.getInspectionDate() != null

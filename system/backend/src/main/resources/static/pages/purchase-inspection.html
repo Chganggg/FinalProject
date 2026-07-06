@@ -1,100 +1,136 @@
 <div class="content-area">
-<h1 class="page-title">✅ 采购管理 / 质检管理</h1>
-<div class="card">
-  <div class="card-header"><h3>质检登记</h3></div>
-  <form onsubmit="submitInspection(event)">
-    <div class="form-row">
-      <div class="form-group"><label>采购订单</label><select id="inspectOrder" required onchange="loadBatches()"></select></div>
-      <div class="form-group"><label>批次</label><select id="inspectBatch" required></select></div>
-    </div>
-    <div class="form-row">
-      <div class="form-group"><label>质检员</label><input type="text" id="inspectInspector" required></div>
-      <div class="form-group"><label>质检日期</label><input type="date" id="inspectDate" required></div>
-    </div>
-    <div class="form-row">
-      <div class="form-group"><label>质检结果</label><select id="inspectResult" required onchange="onResultChange()"><option value="PASS">通过</option><option value="REJECT">不通过</option><option value="CONCESSION">让步接收</option></select></div>
-    </div>
-    <div id="defectDetails" style="display:none;">
-      <h4 style="margin-bottom:8px;">缺陷详情</h4>
+  <h1 class="page-title">采购管理 / 质检管理</h1>
+  <div class="card">
+    <div class="card-header"><h3>质检登记</h3></div>
+    <form onsubmit="submitInspection(event)">
       <div class="form-row">
-        <div class="form-group"><label>缺陷类型</label><select id="defectType"><option value="DAMAGE">破损</option><option value="MOISTURE">受潮</option><option value="WEIGHT">重量不足</option><option value="QUALITY">质量不达标</option><option value="PACKAGING">包装问题</option></select></div>
-        <div class="form-group"><label>缺陷数量</label><input type="number" id="defectQty" step="0.01"></div>
+        <div class="form-group"><label>采购订单</label><select id="inspectOrder" required onchange="loadBatches()"></select></div>
+        <div class="form-group"><label>采购批次</label><select id="inspectBatch" required></select></div>
       </div>
-      <div class="form-group"><label>缺陷描述</label><textarea id="defectDesc" rows="2"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label>质检员</label><input type="text" id="inspectInspector" value="quality01" required></div>
+        <div class="form-group"><label>质检日期</label><input type="date" id="inspectDate" required></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>质检结果</label>
+          <select id="inspectResult" required onchange="onResultChange()">
+            <option value="PASS">通过</option>
+            <option value="REJECT">不通过</option>
+            <option value="CONCESSION">让步接收</option>
+          </select>
+        </div>
+      </div>
+      <div id="defectDetails" style="display:none;">
+        <h4 style="margin-bottom:8px;">缺陷详情</h4>
+        <div class="form-row">
+          <div class="form-group">
+            <label>缺陷类型</label>
+            <select id="defectType">
+              <option value="DAMAGE">破损</option>
+              <option value="MOISTURE">受潮</option>
+              <option value="WEIGHT">重量不足</option>
+              <option value="QUALITY">质量不达标</option>
+              <option value="PACKAGING">包装问题</option>
+            </select>
+          </div>
+          <div class="form-group"><label>缺陷数量</label><input type="number" id="defectQty" step="0.01"></div>
+        </div>
+        <div class="form-group"><label>缺陷描述</label><textarea id="defectDesc" rows="2"></textarea></div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-success">提交质检</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h3>质检记录</h3></div>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead><tr><th>编号</th><th>订单号</th><th>批次</th><th>质检员</th><th>结果</th><th>缺陷</th><th>日期</th></tr></thead>
+        <tbody id="inspectionList"></tbody>
+      </table>
     </div>
-    <div class="form-group"><label>备注</label><textarea id="inspectRemark" rows="2"></textarea></div>
-    <div class="form-actions">
-      <button type="submit" class="btn btn-success">通过</button>
-      <button type="button" class="btn btn-danger" onclick="rejectInspection()">驳回</button>
-      <button type="button" class="btn btn-warning" onclick="concessionInspection()">让步接收</button>
-    </div>
-  </form>
-</div>
-<div class="card">
-  <div class="card-header"><h3>质检记录</h3></div>
-  <div style="overflow-x:auto;">
-    <table class="data-table">
-      <thead><tr><th>编号</th><th>订单号</th><th>批次</th><th>质检员</th><th>结果</th><th>缺陷</th><th>日期</th></tr></thead>
-      <tbody id="inspectionList"></tbody>
-    </table>
   </div>
 </div>
-</div>
+
 <script>
 document.getElementById('inspectDate').valueAsDate = new Date();
+
 async function init() {
   try {
-    var orders = await apiGet('/purchase/orders', { limit: 50 });
-    document.getElementById('inspectOrder').innerHTML = '<option value="">请选择订单</option>' + orders.map(function(o) { return '<option value="' + o.id + '">' + (o.orderNo || o.id) + ' - ' + (o.supplierName || '') + '</option>'; }).join('');
-  } catch(e) {}
-  loadInspectionList();
+    var orders = await apiGet('/purchase/orders', { limit: 100 });
+    document.getElementById('inspectOrder').innerHTML = '<option value="">请选择订单</option>' + orders.map(function(o) {
+      return '<option value="' + o.id + '">' + (o.orderNo || o.id) + ' - ' + (o.supplierName || '') + '</option>';
+    }).join('');
+  } catch(e) {
+    document.getElementById('inspectOrder').innerHTML = '<option value="">订单加载失败</option>';
+  }
+  await loadInspectionList();
 }
+
 async function loadBatches() {
   var orderId = document.getElementById('inspectOrder').value;
-  if (!orderId) return;
+  if (!orderId) {
+    document.getElementById('inspectBatch').innerHTML = '<option value="">请先选择订单</option>';
+    return;
+  }
   try {
     var batches = await apiGet('/purchase/orders/' + orderId + '/batches');
-    document.getElementById('inspectBatch').innerHTML = '<option value="">请选择批次</option>' + batches.map(function(b) { return '<option value="' + b.id + '">' + b.batchNo + '</option>'; }).join('');
-  } catch(e) {}
+    document.getElementById('inspectBatch').innerHTML = batches.length
+      ? '<option value="">请选择批次</option>' + batches.map(function(b) { return '<option value="' + b.id + '">' + b.batchNo + ' - ' + formatMoney(b.quantity).replace('¥', '') + '</option>'; }).join('')
+      : '<option value="">该订单暂无采购批次</option>';
+  } catch(e) {
+    document.getElementById('inspectBatch').innerHTML = '<option value="">批次加载失败</option>';
+  }
 }
+
 function onResultChange() {
   var result = document.getElementById('inspectResult').value;
   document.getElementById('defectDetails').style.display = (result === 'REJECT' || result === 'CONCESSION') ? 'block' : 'none';
 }
+
 async function submitInspection(e) {
   e.preventDefault();
   var result = document.getElementById('inspectResult').value;
   var data = {
-    orderId: document.getElementById('inspectOrder').value,
-    batchId: document.getElementById('inspectBatch').value,
+    orderId: Number(document.getElementById('inspectOrder').value),
+    batchId: Number(document.getElementById('inspectBatch').value),
     inspector: document.getElementById('inspectInspector').value,
-    inspectionDate: document.getElementById('inspectDate').value,
-    result: result,
-    remark: document.getElementById('inspectRemark').value
+    inspectionDate: document.getElementById('inspectDate').value
   };
-  if (result === 'REJECT' || result === 'CONCESSION') {
-    data.defectType = document.getElementById('defectType').value;
-    data.defectQuantity = parseFloat(document.getElementById('defectQty').value) || 0;
-    data.defectDescription = document.getElementById('defectDesc').value;
-  }
-  try { await apiPost('/purchase/inspections', data); showToast('质检记录已提交', 'success'); loadInspectionList(); } catch(err) {}
+  try {
+    var created = await apiPost('/purchase/inspections', data);
+    if (result === 'PASS') {
+      await apiPost('/purchase/inspections/' + created.id + '/pass');
+    } else if (result === 'REJECT') {
+      await apiPost('/purchase/inspections/' + created.id + '/reject', {
+        defectQuantity: parseFloat(document.getElementById('defectQty').value) || 0,
+        defectDescription: document.getElementById('defectDesc').value || '质检不通过'
+      });
+    } else if (result === 'CONCESSION') {
+      await apiPost('/purchase/inspections/' + created.id + '/concession-accept', {
+        defectQuantity: parseFloat(document.getElementById('defectQty').value) || 0,
+        defectDescription: document.getElementById('defectDesc').value || '让步接收'
+      });
+    }
+    showToast('质检记录已提交', 'success');
+    await loadInspectionList();
+  } catch(err) {}
 }
-async function rejectInspection() {
-  document.getElementById('inspectResult').value = 'REJECT';
-  document.getElementById('defectDetails').style.display = 'block';
-}
-async function concessionInspection() {
-  document.getElementById('inspectResult').value = 'CONCESSION';
-  document.getElementById('defectDetails').style.display = 'block';
-}
+
 async function loadInspectionList() {
   try {
-    var data = await apiGet('/purchase/inspections', { limit: 20 });
-    document.getElementById('inspectionList').innerHTML = (data && data.length) ? data.map(function(d) {
-      var resultMap = { PASS: '<span class="badge badge-success">通过</span>', REJECT: '<span class="badge badge-danger">驳回</span>', CONCESSION: '<span class="badge badge-warning">让步接收</span>' };
-      return '<tr><td>' + (d.id || '-') + '</td><td>' + (d.orderNo || '-') + '</td><td>' + (d.batchNo || '-') + '</td><td>' + (d.inspector || '-') + '</td><td>' + (resultMap[d.result] || d.result) + '</td><td>' + (d.defectDescription || '-') + '</td><td>' + formatDate(d.inspectionDate) + '</td></tr>';
+    var data = await apiGet('/purchase/inspections', { limit: 50 });
+    document.getElementById('inspectionList').innerHTML = data.length ? data.map(function(d) {
+      var resultMap = { PENDING: '<span class="badge badge-info">待处理</span>', PASS: '<span class="badge badge-success">通过</span>', REJECT: '<span class="badge badge-danger">驳回</span>', CONCESSION: '<span class="badge badge-warning">让步接收</span>' };
+      return '<tr><td>' + (d.inspectionNo || d.id || '-') + '</td><td>' + (d.orderNo || d.orderId || '-') + '</td><td>' + (d.batchNo || '-') + '</td><td>' + (d.inspector || '-') + '</td><td>' + (resultMap[d.result] || d.result || '-') + '</td><td>' + (d.defectDescription || '-') + '</td><td>' + formatDate(d.inspectionDate) + '</td></tr>';
     }).join('') : '<tr><td colspan="7"><div class="empty-state"><p>暂无质检记录</p></div></td></tr>';
-  } catch(e) {}
+  } catch(e) {
+    document.getElementById('inspectionList').innerHTML = '<tr><td colspan="7"><div class="empty-state"><p>质检记录加载失败</p></div></td></tr>';
+  }
 }
+
 init();
 </script>

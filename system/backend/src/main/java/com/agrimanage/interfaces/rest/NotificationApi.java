@@ -5,6 +5,7 @@ import com.agrimanage.interfaces.dto.NotificationResponse;
 import com.agrimanage.interfaces.dto.PageResponse;
 import com.agrimanage.interfaces.dto.UnreadCountResponse;
 import jakarta.validation.Valid;
+import java.util.Map;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,7 +21,7 @@ public interface NotificationApi {
             @RequestParam(defaultValue = "20") int size);
 
     @PostMapping("/read")
-    ApiResult<Void> markAsRead(@Valid @RequestBody Object request);
+    ApiResult<Void> markAsRead(@Valid @RequestBody Map<String, Object> request);
 
     @PostMapping("/read-all")
     ApiResult<Void> markAllAsRead();
@@ -29,8 +30,8 @@ public interface NotificationApi {
     ApiResult<UnreadCountResponse> unreadCount();
 
     @PostMapping("/mock-sms")
-    ApiResult<Void> mockSms(@Valid @RequestBody Object request);
+    ApiResult<Void> mockSms(@Valid @RequestBody(required = false) Map<String, Object> request);
 
     @PostMapping("/mock-app-push")
-    ApiResult<Void> mockAppPush(@Valid @RequestBody Object request);
+    ApiResult<Void> mockAppPush(@Valid @RequestBody(required = false) Map<String, Object> request);
 }

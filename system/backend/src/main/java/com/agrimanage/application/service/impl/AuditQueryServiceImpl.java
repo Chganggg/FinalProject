@@ -22,19 +22,44 @@ public class AuditQueryServiceImpl implements AuditService {
 
     @Override
     public PageResponse<AuditLogResponse> list(int page, int size, String username,
-                                                LocalDateTime start, LocalDateTime end) {
+                                                LocalDateTime start, LocalDateTime end,
+                                                String businessType) {
         List<AuditLogEntity> all = auditLogRepository.findAll();
         List<AuditLogResponse> content = all.stream()
+                .filter(log -> username == null || username.equals(log.getUsername()))
+                .filter(log -> businessType == null || businessType.equals(log.getBusinessType()))
+                .filter(log -> start == null || (log.getCreatedAt() != null && !log.getCreatedAt().isBefore(start)))
+                .filter(log -> end == null || (log.getCreatedAt() != null && !log.getCreatedAt().isAfter(end)))
+                .sorted((a, b) -> {
+                    LocalDateTime ac = a.getCreatedAt();
+                    LocalDateTime bc = b.getCreatedAt();
+                    if (ac == null && bc == null) {
+                        return 0;
+                    }
+                    if (ac == null) {
+                        return 1;
+                    }
+                    if (bc == null) {
+                        return -1;
+                    }
+                    return bc.compareTo(ac);
+                })
                 .skip((long) page * size)
                 .limit(size)
                 .map(this::toResponse)
                 .collect(Collectors.toList());
+        long total = all.stream()
+                .filter(log -> username == null || username.equals(log.getUsername()))
+                .filter(log -> businessType == null || businessType.equals(log.getBusinessType()))
+                .filter(log -> start == null || (log.getCreatedAt() != null && !log.getCreatedAt().isBefore(start)))
+                .filter(log -> end == null || (log.getCreatedAt() != null && !log.getCreatedAt().isAfter(end)))
+                .count();
         PageResponse<AuditLogResponse> resp = new PageResponse<>();
         resp.setContent(content);
         resp.setPage(page);
         resp.setSize(size);
-        resp.setTotalElements((long) all.size());
-        resp.setTotalPages((int) Math.ceil((double) all.size() / size));
+        resp.setTotalElements(total);
+        resp.setTotalPages((int) Math.ceil((double) total / size));
         return resp;
     }
 

@@ -24,8 +24,13 @@ public class ApprovalController implements ApprovalApi {
     }
 
     @Override
-    public ApiResult<ApprovalResponse> create(Object request) {
-        return ApiResult.ok(approvalService.createApproval((CreateApprovalRequest) request));
+    public ApiResult<ApprovalResponse> create(CreateApprovalRequest request) {
+        return ApiResult.ok(approvalService.createApproval(request));
+    }
+
+    @Override
+    public ApiResult<PageResponse<ApprovalResponse>> list(int page, int size, String status) {
+        return ApiResult.ok(approvalService.list(page, size, status));
     }
 
     @Override
@@ -39,20 +44,20 @@ public class ApprovalController implements ApprovalApi {
     }
 
     @Override
-    public ApiResult<Void> approve(Long id, Object request) {
-        approvalService.approve(id, (ApprovalActionRequest) request);
+    public ApiResult<Void> approve(Long id, ApprovalActionRequest request) {
+        approvalService.approve(id, request);
         return ApiResult.ok(null);
     }
 
     @Override
-    public ApiResult<Void> reject(Long id, Object request) {
-        approvalService.reject(id, (ApprovalActionRequest) request);
+    public ApiResult<Void> reject(Long id, ApprovalActionRequest request) {
+        approvalService.reject(id, request);
         return ApiResult.ok(null);
     }
 
     @Override
-    public ApiResult<Void> transfer(Long id, Object request) {
-        approvalService.transfer(id, (ApprovalTransferRequest) request);
+    public ApiResult<Void> transfer(Long id, ApprovalTransferRequest request) {
+        approvalService.transfer(id, request);
         return ApiResult.ok(null);
     }
 

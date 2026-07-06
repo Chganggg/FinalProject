@@ -31,13 +31,13 @@ public class CustomerController implements CustomerApi {
     }
 
     @Override
-    public ApiResult<CustomerResponse> create(Object request) {
-        return ApiResult.ok(customerService.create((CreateCustomerRequest) request));
+    public ApiResult<CustomerResponse> create(CreateCustomerRequest request) {
+        return ApiResult.ok(customerService.create(request));
     }
 
     @Override
-    public ApiResult<CustomerResponse> update(Long id, Object request) {
-        return ApiResult.ok(customerService.update(id, (UpdateCustomerRequest) request));
+    public ApiResult<CustomerResponse> update(Long id, UpdateCustomerRequest request) {
+        return ApiResult.ok(customerService.update(id, request));
     }
 
     @Override
@@ -61,8 +61,8 @@ public class CustomerController implements CustomerApi {
     }
 
     @Override
-    public ApiResult<Void> updateCreditProfile(Long id, Object request) {
-        customerService.setCreditProfile(id, (CreditProfileRequest) request);
+    public ApiResult<Void> updateCreditProfile(Long id, CreditProfileRequest request) {
+        customerService.setCreditProfile(id, request);
         return ApiResult.ok(null);
     }
 }

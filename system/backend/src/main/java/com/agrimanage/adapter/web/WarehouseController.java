@@ -29,8 +29,8 @@ public class WarehouseController implements WarehouseApi {
     }
 
     @Override
-    public ApiResult<WarehouseResponse> create(Object request) {
-        return ApiResult.ok(warehouseService.create((CreateWarehouseRequest) request));
+    public ApiResult<WarehouseResponse> create(CreateWarehouseRequest request) {
+        return ApiResult.ok(warehouseService.create(request));
     }
 
     @Override
@@ -39,18 +39,18 @@ public class WarehouseController implements WarehouseApi {
     }
 
     @Override
-    public ApiResult<LocationResponse> createLocation(Long id, Object request) {
-        return ApiResult.ok(warehouseService.addLocation(id, (CreateLocationRequest) request));
+    public ApiResult<LocationResponse> createLocation(Long id, CreateLocationRequest request) {
+        return ApiResult.ok(warehouseService.addLocation(id, request));
     }
 
     @Override
-    public ApiResult<LocationResponse> updateLocation(Long id, Object request) {
-        return ApiResult.ok(warehouseService.updateLocation(id, (UpdateLocationRequest) request));
+    public ApiResult<LocationResponse> updateLocation(Long id, UpdateLocationRequest request) {
+        return ApiResult.ok(warehouseService.updateLocation(id, request));
     }
 
     @Override
-    public ApiResult<Void> setToxicityRule(Long id, Object request) {
-        warehouseService.setToxicityRule(id, (ToxicityRuleRequest) request);
+    public ApiResult<Void> setToxicityRule(Long id, ToxicityRuleRequest request) {
+        warehouseService.setToxicityRule(id, request);
         return ApiResult.ok(null);
     }
 }

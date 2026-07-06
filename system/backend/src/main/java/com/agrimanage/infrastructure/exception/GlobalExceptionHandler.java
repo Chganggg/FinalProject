@@ -1,6 +1,7 @@
 package com.agrimanage.infrastructure.exception;
 
 import com.agrimanage.interfaces.dto.ApiResult;
+import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -11,8 +12,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-
-import java.util.stream.Collectors;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @Slf4j
 @RestControllerAdvice
@@ -45,6 +45,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResult<Void>> handleAccessDenied(AccessDeniedException ex) {
         return ResponseEntity.status(403).body(ApiResult.forbidden("权限不足"));
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResult<Void>> handleNoResourceFound(NoResourceFoundException ex) {
+        String resourcePath = ex.getResourcePath();
+        String message = resourcePath != null && resourcePath.startsWith("api/")
+                ? "接口未实现或前端路径未对齐: /" + resourcePath
+                : "资源不存在: /" + resourcePath;
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiResult.notFound(message));
     }
 
     @ExceptionHandler(Exception.class)

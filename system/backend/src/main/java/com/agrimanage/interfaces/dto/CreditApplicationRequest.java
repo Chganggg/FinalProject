@@ -13,7 +13,6 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreditApplicationRequest {
-        @NotNull(message = "订单ID不能为空")
         private Long orderId;
 
         @NotNull(message = "客户ID不能为空")

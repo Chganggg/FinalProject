@@ -1,20 +1,46 @@
 /* ===== API Helper Module ===== */
 const BASE_URL = '/api';
 
+function normalizeParams(params) {
+  if (!params) return null;
+  var normalized = Object.assign({}, params);
+  if (normalized.limit !== undefined && normalized.size === undefined) {
+    normalized.size = normalized.limit;
+    delete normalized.limit;
+  }
+  Object.keys(normalized).forEach(function(key) {
+    if (normalized[key] === undefined || normalized[key] === null || normalized[key] === '') {
+      delete normalized[key];
+    }
+  });
+  return normalized;
+}
+
+function unwrapApiResult(result) {
+  var data = result && result.data !== undefined ? result.data : result;
+  if (data && Array.isArray(data.content)) {
+    return data.content;
+  }
+  return data;
+}
+
+async function handleApiError(res, fallback) {
+  const errData = await res.json().catch(() => ({}));
+  const msg = errData.message || errData.error || fallback + ' (' + res.status + ')';
+  showToast(msg, 'error');
+  throw new Error(msg);
+}
+
 async function apiGet(url, params) {
   const token = getToken();
-  const queryStr = params ? '?' + new URLSearchParams(params).toString() : '';
+  const normalizedParams = normalizeParams(params);
+  const queryStr = normalizedParams ? '?' + new URLSearchParams(normalizedParams).toString() : '';
   const res = await fetch(BASE_URL + url + queryStr, {
     headers: { 'Authorization': token ? 'Bearer ' + token : '', 'Content-Type': 'application/json' }
   });
   if (res.status === 401) { logout(); return; }
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    const msg = errData.message || errData.error || '请求失败 (' + res.status + ')';
-    showToast(msg, 'error');
-    throw new Error(msg);
-  }
-  return res.json();
+  if (!res.ok) await handleApiError(res, '请求失败');
+  return unwrapApiResult(await res.json());
 }
 
 async function apiPost(url, data) {
@@ -25,13 +51,8 @@ async function apiPost(url, data) {
     body: JSON.stringify(data)
   });
   if (res.status === 401) { logout(); return; }
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    const msg = errData.message || errData.error || '请求失败 (' + res.status + ')';
-    showToast(msg, 'error');
-    throw new Error(msg);
-  }
-  return res.json();
+  if (!res.ok) await handleApiError(res, '请求失败');
+  return unwrapApiResult(await res.json());
 }
 
 async function apiPut(url, data) {
@@ -42,13 +63,8 @@ async function apiPut(url, data) {
     body: JSON.stringify(data)
   });
   if (res.status === 401) { logout(); return; }
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    const msg = errData.message || errData.error || '请求失败 (' + res.status + ')';
-    showToast(msg, 'error');
-    throw new Error(msg);
-  }
-  return res.json();
+  if (!res.ok) await handleApiError(res, '请求失败');
+  return unwrapApiResult(await res.json());
 }
 
 async function apiDelete(url) {
@@ -58,13 +74,31 @@ async function apiDelete(url) {
     headers: { 'Authorization': token ? 'Bearer ' + token : '', 'Content-Type': 'application/json' }
   });
   if (res.status === 401) { logout(); return; }
-  if (!res.ok) {
-    const errData = await res.json().catch(() => ({}));
-    const msg = errData.message || errData.error || '请求失败 (' + res.status + ')';
-    showToast(msg, 'error');
-    throw new Error(msg);
-  }
-  return res.json();
+  if (!res.ok) await handleApiError(res, '请求失败');
+  return unwrapApiResult(await res.json());
+}
+
+async function apiDownload(url, params, filename) {
+  const token = getToken();
+  const normalizedParams = normalizeParams(params);
+  const queryStr = normalizedParams ? '?' + new URLSearchParams(normalizedParams).toString() : '';
+  const res = await fetch(BASE_URL + url + queryStr, {
+    headers: { 'Authorization': token ? 'Bearer ' + token : '' }
+  });
+  if (res.status === 401) { logout(); return; }
+  if (!res.ok) await handleApiError(res, '下载失败');
+  const blob = await res.blob();
+  const disposition = res.headers.get('Content-Disposition') || '';
+  const match = disposition.match(/filename="?([^"]+)"?/);
+  const finalName = filename || (match ? match[1] : 'export.csv');
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = finalName;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(objectUrl);
 }
 
 function formatMoney(amount) {
@@ -96,8 +130,6 @@ function formatDateTime(dateStr) {
   return y + '-' + m + '-' + day + ' ' + h + ':' + min;
 }
 
-let _toastTimer = null;
-
 function showToast(message, type) {
   type = type || 'info';
   var container = document.getElementById('toast-container');
@@ -109,7 +141,7 @@ function showToast(message, type) {
   }
   var toast = document.createElement('div');
   toast.className = 'toast toast-' + type;
-  var icons = { success: '✓', error: '✗', warning: '⚠', info: 'ℹ' };
+  var icons = { success: '✓', error: '✕', warning: '!', info: 'i' };
   toast.innerHTML = '<span>' + (icons[type] || '') + '</span> ' + message;
   container.appendChild(toast);
   setTimeout(function() {

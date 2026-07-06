@@ -23,8 +23,8 @@ public class StockCheckController implements StockCheckApi {
     }
 
     @Override
-    public ApiResult<StockCheckResponse> create(Object request) {
-        return ApiResult.ok(stockCheckService.createTask((StockCheckRequest) request));
+    public ApiResult<StockCheckResponse> create(StockCheckRequest request) {
+        return ApiResult.ok(stockCheckService.createTask(request));
     }
 
     @Override
@@ -38,8 +38,8 @@ public class StockCheckController implements StockCheckApi {
     }
 
     @Override
-    public ApiResult<Void> submitResults(Long id, Object request) {
-        stockCheckService.addResults(id, (List<CheckResultRequest>) request);
+    public ApiResult<Void> submitResults(Long id, List<CheckResultRequest> request) {
+        stockCheckService.addResults(id, request);
         return ApiResult.ok(null);
     }
 
@@ -50,8 +50,8 @@ public class StockCheckController implements StockCheckApi {
     }
 
     @Override
-    public ApiResult<Void> diffApproval(Long id, Object request) {
-        stockCheckService.diffApproval(id, (ApprovalActionRequest) request);
+    public ApiResult<Void> diffApproval(Long id, ApprovalActionRequest request) {
+        stockCheckService.diffApproval(id, request);
         return ApiResult.ok(null);
     }
 }

@@ -52,12 +52,15 @@ async function checkCredit() {
   var customerId = document.getElementById('customerSelect').value;
   if (!customerId) return;
   try {
-    var result = await apiGet('/customers/' + customerId + '/credit-check');
+    var result = await apiGet('/sales/customers/' + customerId + '/credit');
     var el = document.getElementById('creditCheckResult');
     el.style.display = 'block';
+    var blocked = result.status === 'FROZEN';
+    var warning = !blocked && result.creditLimit && (result.usedCredit || 0) / result.creditLimit >= 0.8;
+    var status = blocked ? 'BLOCKED' : (warning ? 'WARNING' : 'ALLOWED');
     var map = { ALLOWED: 'alert-success', WARNING: 'alert-warning', BLOCKED: 'alert-danger' };
     var textMap = { ALLOWED: '✓ 信用检查通过，允许赊销', WARNING: '⚠ 信用额度接近上限，请谨慎', BLOCKED: '✗ 信用冻结，不允许赊销' };
-    el.innerHTML = '<div class="alert ' + (map[result.status] || 'alert-info') + '"><strong>' + (textMap[result.status] || result.status) + '</strong> - 可用额度: ' + formatMoney(result.availableCredit) + ' - 已用: ' + formatMoney(result.creditUsed) + '/' + formatMoney(result.creditLimit) + '</div>';
+    el.innerHTML = '<div class="alert ' + map[status] + '"><strong>' + textMap[status] + '</strong> - 可用额度: ' + formatMoney(result.availableCredit) + ' - 已用: ' + formatMoney(result.usedCredit) + '/' + formatMoney(result.creditLimit) + '</div>';
   } catch(e) { document.getElementById('creditCheckResult').style.display = 'none'; }
 }
 function addOrderItem() { orderItems.push({ productId: '', quantity: 0, unitPrice: 0 }); renderOrderItems(); }

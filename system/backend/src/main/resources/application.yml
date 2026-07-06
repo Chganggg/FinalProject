@@ -3,7 +3,7 @@ server:
 
 spring:
   profiles:
-    active: dev
+    active: local-mysql
   application:
     name: agri-manage
 
@@ -17,7 +17,31 @@ app:
 spring:
   config:
     activate:
-      on-profile: dev
+      on-profile: local-mysql
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:agri_manage}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    username: ${MYSQL_USER:agri}
+    password: ${MYSQL_PASSWORD:agri123456}
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+    hibernate:
+      ddl-auto: none
+    show-sql: false
+    properties:
+      hibernate:
+        session.events.log.LOG_QUERIES_SLOWER_THAN_MS: 1000
+  flyway:
+    enabled: true
+    validate-on-migrate: false
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: h2
   datasource:
     url: jdbc:h2:mem:agrimanage;DB_CLOSE_DELAY=-1;MODE=MySQL
     driver-class-name: org.h2.Driver
@@ -34,6 +58,7 @@ spring:
     show-sql: false
   flyway:
     enabled: true
+    validate-on-migrate: false
     locations: classpath:db/migration
     baseline-on-migrate: true
 
@@ -43,7 +68,7 @@ spring:
     activate:
       on-profile: prod
   datasource:
-    url: jdbc:mysql://${MYSQL_HOST:localhost}:3306/agri_manage?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai&characterEncoding=utf8mb4
+    url: jdbc:mysql://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:agri_manage}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: ${MYSQL_USER:root}
     password: ${MYSQL_PASSWORD:root}
@@ -54,5 +79,6 @@ spring:
     show-sql: false
   flyway:
     enabled: true
+    validate-on-migrate: false
     locations: classpath:db/migration
     baseline-on-migrate: true

@@ -11,7 +11,13 @@ public interface CreditService {
 
     CreditApplicationResponse apply(CreditApplicationRequest req);
 
-    PageResponse<CreditApplicationResponse> list(int page, int size);
+    PageResponse<CreditApplicationResponse> list(int page, int size, String status);
+
+    CreditApplicationResponse getById(Long id);
+
+    CreditApplicationResponse approve(Long id, String comment);
+
+    CreditApplicationResponse reject(Long id, String comment);
 
     CreditCheckResponse check(Long customerId, BigDecimal amount);
 

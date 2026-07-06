@@ -5,6 +5,7 @@ import com.agrimanage.interfaces.dto.ChangePasswordRequest;
 import com.agrimanage.interfaces.dto.LoginRequest;
 import com.agrimanage.interfaces.dto.LoginResponse;
 import com.agrimanage.interfaces.dto.RefreshTokenRequest;
+import com.agrimanage.interfaces.dto.RegisterRequest;
 import com.agrimanage.interfaces.dto.UserResponse;
 
 public interface AuthService {
@@ -18,6 +19,8 @@ public interface AuthService {
     UserResponse getCurrentUser(String username);
 
     void changePassword(String username, ChangePasswordRequest req);
+
+    LoginResponse register(RegisterRequest req);
 
     void bossSecondAuth(BossSecondAuthRequest req);
 }

@@ -6,6 +6,7 @@ import com.agrimanage.interfaces.dto.ChangePasswordRequest;
 import com.agrimanage.interfaces.dto.LoginRequest;
 import com.agrimanage.interfaces.dto.LoginResponse;
 import com.agrimanage.interfaces.dto.RefreshTokenRequest;
+import com.agrimanage.interfaces.dto.RegisterRequest;
 import com.agrimanage.interfaces.dto.UserResponse;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,6 +31,9 @@ public interface AuthApi {
 
     @PostMapping("/change-password")
     ApiResult<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request);
+
+    @PostMapping("/register")
+    ApiResult<LoginResponse> register(@Valid @RequestBody RegisterRequest request);
 
     @PostMapping("/boss-second-auth")
     ApiResult<Void> bossSecondAuth(@Valid @RequestBody BossSecondAuthRequest request);

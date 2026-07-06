@@ -21,6 +21,7 @@ import com.agrimanage.infrastructure.persistence.repository.PurchasePlanReposito
 import com.agrimanage.infrastructure.persistence.repository.PurchaseQuoteRecordRepository;
 import com.agrimanage.infrastructure.persistence.repository.SupplierQualificationRepository;
 import com.agrimanage.infrastructure.persistence.repository.SupplierRepository;
+import com.agrimanage.infrastructure.persistence.repository.WarehouseRepository;
 import com.agrimanage.interfaces.dto.PageResponse;
 import com.agrimanage.interfaces.dto.BatchRequest;
 import com.agrimanage.interfaces.dto.OrderItemRequest;
@@ -59,6 +60,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
     private final PurchasePlanRepository planRepository;
     private final SupplierRepository supplierRepository;
     private final SupplierQualificationRepository qualificationRepository;
+    private final WarehouseRepository warehouseRepository;
     private final PurchaseQuoteRecordRepository quoteRepository;
     private final PurchaseBatchRepository batchRepository;
     private final ProductRepository productRepository;
@@ -81,9 +83,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         if (req.getPlanId() != null) {
             PurchasePlanEntity plan = planRepository.findById(req.getPlanId())
                     .orElseThrow(() -> BusinessException.notFound("采购计划", req.getPlanId()));
-            if (!"APPROVED".equals(plan.getStatus())) {
+            if (!"APPROVED".equals(plan.getStatus()) && !"SUBMITTED".equals(plan.getStatus())) {
                 throw BusinessException.badRequest(
-                        "采购计划未审批通过，当前状态: " + plan.getStatus() + "，无法创建订单");
+                        "采购计划未提交或未审批，当前状态: " + plan.getStatus() + "，无法创建订单");
             }
         }
 
@@ -93,6 +95,9 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
 
         List<SupplierQualificationEntity> qualifications =
                 qualificationRepository.findBySupplierId(req.getSupplierId());
+        if (qualifications == null || qualifications.isEmpty()) {
+            throw BusinessException.badRequest("供应商缺少有效资质，无法下单");
+        }
         for (SupplierQualificationEntity q : qualifications) {
             if ("EXPIRED".equals(q.getStatus())) {
                 throw BusinessException.badRequest(
@@ -527,6 +532,7 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
         r.setOrderNo(order.getOrderNo());
         r.setPlanId(order.getPlanId());
         r.setSupplierId(order.getSupplierId());
+        r.setWarehouseId(order.getWarehouseId());
         r.setTotalAmount(order.getTotalAmount());
         r.setStatus(order.getStatus());
         r.setPaymentTerms(order.getPaymentTerms());
@@ -546,6 +552,13 @@ public class PurchaseOrderServiceImpl implements PurchaseOrderService {
             supplierRepository.findById(order.getSupplierId())
                     .ifPresent(s -> r.setSupplierName(s.getName()));
         } catch (Exception ignored) { /* best-effort */ }
+
+        if (order.getWarehouseId() != null) {
+            try {
+                warehouseRepository.findById(order.getWarehouseId())
+                        .ifPresent(w -> r.setWarehouseName(w.getName()));
+            } catch (Exception ignored) { /* best-effort */ }
+        }
 
         r.setItems(items.stream().map(item -> {
             OrderItemResponse ir = new OrderItemResponse();

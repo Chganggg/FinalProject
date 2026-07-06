@@ -4,13 +4,17 @@ import com.agrimanage.infrastructure.exception.BusinessException;
 import com.agrimanage.infrastructure.persistence.entity.AccountsPayableEntity;
 import com.agrimanage.infrastructure.persistence.entity.AccountsReceivableEntity;
 import com.agrimanage.infrastructure.persistence.entity.AuditLogEntity;
+import com.agrimanage.infrastructure.persistence.entity.CustomerEntity;
 import com.agrimanage.infrastructure.persistence.entity.CustomerCreditProfileEntity;
 import com.agrimanage.infrastructure.persistence.entity.PaymentRecordEntity;
+import com.agrimanage.infrastructure.persistence.entity.SalesOrderEntity;
 import com.agrimanage.infrastructure.persistence.repository.AccountsPayableRepository;
 import com.agrimanage.infrastructure.persistence.repository.AccountsReceivableRepository;
 import com.agrimanage.infrastructure.persistence.repository.AuditLogRepository;
+import com.agrimanage.infrastructure.persistence.repository.CustomerRepository;
 import com.agrimanage.infrastructure.persistence.repository.CustomerCreditProfileRepository;
 import com.agrimanage.infrastructure.persistence.repository.PaymentRecordRepository;
+import com.agrimanage.infrastructure.persistence.repository.SalesOrderRepository;
 import com.agrimanage.interfaces.dto.PageResponse;
 import com.agrimanage.interfaces.dto.PaymentRequest;
 import com.agrimanage.interfaces.dto.PaymentResponse;
@@ -45,6 +49,8 @@ public class PaymentServiceImpl implements PaymentService {
     private final AccountsPayableRepository accountsPayableRepository;
     private final CustomerCreditProfileRepository customerCreditProfileRepository;
     private final AuditLogRepository auditLogRepository;
+    private final CustomerRepository customerRepository;
+    private final SalesOrderRepository salesOrderRepository;
 
     /**
      * 创建支付
@@ -259,6 +265,25 @@ public class PaymentServiceImpl implements PaymentService {
         resp.setPaymentNo(record.getPaymentNo());
         resp.setReceivableId(record.getReceivableId());
         resp.setPayableId(record.getPayableId());
+        if (record.getReceivableId() != null) {
+            resp.setReceivableNo("AR" + String.format("%06d", record.getReceivableId()));
+            accountsReceivableRepository.findById(record.getReceivableId()).ifPresent(ar -> {
+                resp.setCustomerId(ar.getCustomerId());
+                if (ar.getOrderId() != null) {
+                    salesOrderRepository.findById(ar.getOrderId())
+                            .map(SalesOrderEntity::getOrderNo)
+                            .ifPresent(orderNo -> resp.setReceivableNo("AR-" + orderNo));
+                }
+                if (ar.getCustomerId() != null) {
+                    customerRepository.findById(ar.getCustomerId())
+                            .map(CustomerEntity::getName)
+                            .ifPresent(resp::setCustomerName);
+                }
+            });
+        }
+        if (record.getPayableId() != null) {
+            resp.setPayableNo("AP" + String.format("%06d", record.getPayableId()));
+        }
         resp.setAmount(record.getAmount());
         resp.setPaymentMethod(record.getPaymentMethod());
         resp.setPaymentDate(record.getPaymentDate());

@@ -166,7 +166,9 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
     public void approveRequest(Long id) {
         PurchasePlanEntity plan = planRepository.findById(id)
                 .orElseThrow(() -> BusinessException.notFound("采购计划", id));
-        if (!"SUBMITTED".equals(plan.getStatus()) && !"DRAFT".equals(plan.getStatus())) {
+        if (!"SUBMITTED".equals(plan.getStatus())
+                && !"DRAFT".equals(plan.getStatus())
+                && !"PENDING".equals(plan.getStatus())) {
             throw BusinessException.badRequest(
                     "只有已提交或草稿状态的计划才能发起审批，当前状态: " + plan.getStatus());
         }
@@ -196,7 +198,7 @@ public class PurchasePlanServiceImpl implements PurchasePlanService {
         task.setCreatedAt(LocalDateTime.now());
         approvalTaskRepository.save(task);
 
-        plan.setStatus("PENDING");
+        plan.setStatus("APPROVED");
         planRepository.save(plan);
     }
 

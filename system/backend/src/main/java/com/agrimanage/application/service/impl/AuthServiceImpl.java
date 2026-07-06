@@ -2,7 +2,6 @@ package com.agrimanage.application.service.impl;
 
 import com.agrimanage.infrastructure.audit.AuditService;
 import com.agrimanage.infrastructure.exception.BusinessException;
-import com.agrimanage.infrastructure.persistence.entity.RoleEntity;
 import com.agrimanage.infrastructure.persistence.entity.SystemRuleEntity;
 import com.agrimanage.infrastructure.persistence.entity.UserEntity;
 import com.agrimanage.infrastructure.persistence.entity.UserRoleEntity;
@@ -16,16 +15,17 @@ import com.agrimanage.interfaces.dto.ChangePasswordRequest;
 import com.agrimanage.interfaces.dto.LoginRequest;
 import com.agrimanage.interfaces.dto.LoginResponse;
 import com.agrimanage.interfaces.dto.RefreshTokenRequest;
+import com.agrimanage.interfaces.dto.RegisterRequest;
 import com.agrimanage.interfaces.dto.UserResponse;
 import com.agrimanage.interfaces.service.AuthService;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +38,38 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
     private final AuditService auditService;
+
+    @Override
+    @Transactional
+    public LoginResponse register(RegisterRequest req) {
+        if (userRepository.findByUsername(req.getUsername()).isPresent()) {
+            throw new BusinessException(400, "用户名已存在，请更换");
+        }
+
+        UserEntity user = new UserEntity();
+        user.setUsername(req.getUsername());
+        user.setPassword(passwordEncoder.encode(req.getPassword()));
+        user.setRealName(req.getRealName());
+        user.setPhone(req.getPhone());
+        user.setEmail(req.getEmail());
+        user.setDepartment(req.getDepartment() != null ? req.getDepartment() : "未分配");
+        user.setRegion(req.getRegion());
+        user.setEnabled(true);
+        user.setCreatedAt(LocalDateTime.now());
+        user.setUpdatedAt(LocalDateTime.now());
+        userRepository.save(user);
+
+        auditService.logCreate(user.getUsername(), "USER", String.valueOf(user.getId()),
+                "新用户注册，等待老板或管理员分配职责");
+
+        LoginResponse resp = new LoginResponse();
+        resp.setToken(null);
+        resp.setRefreshToken(null);
+        resp.setUsername(user.getUsername());
+        resp.setRealName(user.getRealName());
+        resp.setRoles(List.of());
+        return resp;
+    }
 
     @Override
     public LoginResponse login(LoginRequest req) {
@@ -53,6 +85,9 @@ public class AuthServiceImpl implements AuthService {
         }
 
         List<String> roles = loadUserRoleNames(user.getId());
+        if (roles.isEmpty()) {
+            throw new BusinessException(403, "您的账号尚未分配职责，请联系管理员分配");
+        }
 
         String token = jwtTokenProvider.generateToken(user.getUsername(), roles);
         String refreshToken = jwtTokenProvider.generateRefreshToken(user.getUsername());
@@ -89,13 +124,13 @@ public class AuthServiceImpl implements AuthService {
         }
 
         List<String> roles = loadUserRoleNames(user.getId());
-
-        String newToken = jwtTokenProvider.generateToken(username, roles);
-        String newRefreshToken = jwtTokenProvider.generateRefreshToken(username);
+        if (roles.isEmpty()) {
+            throw new BusinessException(403, "您的账号尚未分配职责，请联系管理员分配");
+        }
 
         LoginResponse resp = new LoginResponse();
-        resp.setToken(newToken);
-        resp.setRefreshToken(newRefreshToken);
+        resp.setToken(jwtTokenProvider.generateToken(username, roles));
+        resp.setRefreshToken(jwtTokenProvider.generateRefreshToken(username));
         resp.setUsername(user.getUsername());
         resp.setRealName(user.getRealName());
         resp.setRoles(roles);
